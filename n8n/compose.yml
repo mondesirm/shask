@@ -168,9 +168,11 @@ services:
       sandbox-api:
         condition: service_healthy
     entrypoint: ['sh', '-c']
+    # n8n prints log lines (e.g. "Acquiring database migration lock...") to
+    # stdout, so only count lines shaped like a workflow ID (16 alphanumerics).
     command:
       - >
-        if [ -z "$(n8n list:workflow --onlyId)" ]; then
+        if [ "$$(n8n list:workflow --onlyId 2>/dev/null | grep -Ec '^[A-Za-z0-9]{16}$$')" -eq 0 ]; then
           n8n import:credentials --separate --input=/data/shared/credentials && \
           n8n import:workflow --separate --input=/data/shared/workflows
         else
