@@ -42,9 +42,10 @@ x-ollama: &service-ollama
     default:
       aliases:
         - ollama
-  # Keep the API internal by default. Uncomment to reach Ollama from the host:
-  # ports:
-  #   - 11434:11434
+  # Published on loopback only so host apps (e.g. .deploy) get a stable
+  # http://localhost:11434. Set BIND_ADDRESS=0.0.0.0 in .env to expose on the LAN.
+  ports:
+    - ${BIND_ADDRESS:-127.0.0.1}:11434:11434
   volumes:
     - ollama-data:/root/.ollama
   healthcheck:
@@ -62,9 +63,13 @@ x-init-ollama: &init-ollama
     - |
       echo "Waiting for Ollama…";
       until ollama list >/dev/null 2>&1; do sleep 1; done;
-      ollama pull llama3.2
+      for model in $$OLLAMA_PULL_MODELS; do
+        echo "Pulling $$model";
+        ollama pull "$$model" || exit 1;
+      done
   environment:
     OLLAMA_HOST: ${OLLAMA_HOST:-ollama:11434}
+    OLLAMA_PULL_MODELS: ${OLLAMA_PULL_MODELS:-llama3.2 nomic-embed-text}
   volumes:
     - ollama-data:/root/.ollama
 
@@ -186,7 +191,7 @@ services:
       n8n-import:
         condition: service_completed_successfully
     ports:
-      - 5678:5678 # the only port that should be internet-facing
+      - 5678:5678 # stable http://localhost:5678; the only port meant to be internet-facing
     volumes:
       - n8n-data:/home/node/.n8n
       - ./shared:/data/shared
@@ -237,11 +242,10 @@ services:
     image: qdrant/qdrant:${QDRANT_VERSION:-v1.20.2}
     container_name: qdrant
     restart: unless-stopped
-    # Keep the API internal by default. Uncomment to reach Qdrant from the host:
-    # ports:
-    #   - 6333:6333
-    environment:
-      QDRANT_API_KEY: ${QDRANT_API_KEY:-qdrant}
+    # Loopback only: stable http://localhost:6333 for host apps (e.g. .deploy).
+    # Runs without an API key, so keep BIND_ADDRESS at 127.0.0.1 (the default).
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:6333:6333
     volumes:
       - qdrant-data:/qdrant/storage
     healthcheck:

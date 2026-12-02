@@ -2,7 +2,7 @@
 COMPOSE := docker compose --project-directory n8n -f n8n/compose.yml
 PROFILE ?= cpu
 
-.PHONY: env secrets up up-cpu up-gpu up-amd up-mac down pull logs ps config bump
+.PHONY: env secrets up up-cpu up-gpu up-amd up-mac down pull logs ps check config bump
 
 env:
 	@test -f n8n/.env || cp n8n/.env.example n8n/.env
@@ -37,6 +37,10 @@ logs:
 
 ps:
 	$(COMPOSE) ps
+
+# Probe the n8n / Ollama / Qdrant URLs that .deploy calls.
+check:
+	./scripts/check-endpoints.sh
 
 config:
 	$(COMPOSE) --profile cpu config >/dev/null

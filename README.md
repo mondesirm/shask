@@ -119,7 +119,8 @@ make up-cpu
    <http://localhost:5678/workflow/srOnR8PAY3u4RSwb>
 3. Click the **Chat** button at the bottom of the canvas.
 4. On first run you may need to wait until Ollama finishes downloading
-   Llama 3.2 — check the `ollama-pull-llama` container logs.
+   its models (`llama3.2` and `nomic-embed-text` by default, see
+   `OLLAMA_PULL_MODELS`) — check the `ollama-pull-llama` container logs.
 
 With your n8n instance you’ll have access to over 400 integrations and AI
 nodes such as
@@ -142,8 +143,8 @@ Bundled credentials under `n8n/shared/credentials/` are encrypted with:
 N8N_ENCRYPTION_KEY=super-secret-key
 ```
 
-`scripts/gen-secrets.sh` keeps that key (and `QDRANT_API_KEY=qdrant`) so the
-demo workflow works. To rotate everything, including the encryption key:
+`scripts/gen-secrets.sh` keeps that key so the demo workflow works. To rotate
+it along with the other secrets:
 
 ```bash
 ./scripts/gen-secrets.sh --rotate-encryption-key
@@ -151,11 +152,61 @@ demo workflow works. To rotate everything, including the encryption key:
 
 Then recreate the Ollama and Qdrant credentials in the n8n UI.
 
-### Optional: expose Ollama or Qdrant on the host
+### Using this stack from `.deploy`
 
-By default those APIs stay on the Compose network only (n8n reaches them by
-service name). To publish ports for local debugging, uncomment the `ports:`
-blocks on the `ollama` / `qdrant` services in `n8n/compose.yml`.
+shask is the optional self-hosted backend for
+[`.deploy`](https://github.com/mondesirm/.deploy). `.deploy` probes these
+services and falls back to its in-process cron, cloud LLM and in-memory vector
+search whenever one is unreachable, so shask can be started or stopped at will.
+
+Run on the same machine as `.deploy` and set these in the `.deploy` env:
+
+| `.deploy` variable | Value | What `.deploy` calls |
+| --- | --- | --- |
+| `N8N_URL` | `http://localhost:5678` | `GET /healthz` |
+| `N8N_WEBHOOK_URL` | `http://localhost:5678/webhook/deploy-rag` | n8n production webhook |
+| `LOCAL_LLM_URL` | `http://localhost:11434` | `GET /v1/models` (Ollama) |
+| `LOCAL_LLM_PROVIDER` | `ollama` | |
+| `LOCAL_LLM_EMBEDDING_MODEL` | `nomic-embed-text` | pulled by default |
+| `LOCAL_LLM_CHAT_MODEL` | `llama3.1:8b` | needs the extra pull below |
+| `QDRANT_URL` | `http://localhost:6333` | `GET /collections` |
+| `QDRANT_API_KEY` | *(leave empty)* | |
+
+Inside n8n workflows (same Compose network) use `http://ollama:11434` and
+`http://qdrant:6333`, which is what `.deploy`'s own workflows already call.
+
+Notes:
+
+- **Models.** shask pulls `llama3.2` and `nomic-embed-text` by default to keep
+  the first start small. `.deploy` asks for `llama3.1:8b` (env) and `llama3.1`
+  (its coach workflow), so add both names to `n8n/.env` and restart. They share
+  one download:
+
+  ```text
+  OLLAMA_PULL_MODELS=llama3.2 nomic-embed-text llama3.1 llama3.1:8b
+  ```
+
+- **Qdrant has no API key.** `.deploy` probes `/collections` without
+  credentials and treats any non-2xx answer as "down", so an authenticated
+  Qdrant would be skipped. Safety comes from the bind address instead: Ollama
+  and Qdrant publish on `127.0.0.1` only (`BIND_ADDRESS` in `n8n/.env`). Do not
+  set it to `0.0.0.0` on an untrusted network.
+- **Webhook.** shask ships only its own demo workflow. Import the `.deploy`
+  workflows you need and activate them. `/webhook/deploy-rag` answers only once
+  an active workflow has a Webhook node with the path `deploy-rag`; until then
+  it returns 404 even though `/healthz` is green. (The coach workflow in
+  `.deploy` currently listens on `coach/chat`, so check which path `.deploy`
+  really posts to.)
+- **Hosted `.deploy`.** These are `localhost` URLs, so they only work when
+  `.deploy` runs on the same machine. A deployed instance (e.g. on Vercel)
+  cannot reach them and will use its fallbacks.
+- **Check from the shell:** `make check` (or `./scripts/check-endpoints.sh`)
+  probes the same three URLs and prints status codes only.
+
+### Optional: expose Ollama or Qdrant beyond localhost
+
+Set `BIND_ADDRESS=0.0.0.0` in `n8n/.env` and restart. Only do this on a
+trusted network, since neither service requires authentication in this stack.
 
 ### Optional: instance AI assistant model
 

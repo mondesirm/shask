@@ -69,7 +69,6 @@ runner_key="$(gen_secret)"
 postgres_user="n8n"
 postgres_password="$(gen_secret)"
 jwt_secret="$(gen_secret)"
-qdrant_key="$(gen_secret)"
 
 set_env N8N_RUNNERS_AUTH_TOKEN "$runners_token"
 set_env SEARXNG_SECRET "$searxng_secret"
@@ -83,18 +82,14 @@ set_env POSTGRES_USER "$postgres_user"
 set_env POSTGRES_PASSWORD "$postgres_password"
 set_env N8N_USER_MANAGEMENT_JWT_SECRET "$jwt_secret"
 
-# Demo Qdrant credential expects the default key unless you recreate it.
-# Only rotate QDRANT_API_KEY when also rotating the encryption key (full reset).
 if [ "$ROTATE_ENCRYPTION_KEY" -eq 1 ]; then
 	encryption_key="$(gen_secret)"
 	set_env N8N_ENCRYPTION_KEY "$encryption_key"
-	set_env QDRANT_API_KEY "$qdrant_key"
-	printf 'Rotated N8N_ENCRYPTION_KEY and QDRANT_API_KEY.\n'
+	printf 'Rotated N8N_ENCRYPTION_KEY.\n'
 	printf 'Bundled demo credentials will NOT decrypt — recreate Ollama/Qdrant credentials in the n8n UI.\n'
 else
 	set_env N8N_ENCRYPTION_KEY "super-secret-key"
-	set_env QDRANT_API_KEY "qdrant"
-	printf 'Kept N8N_ENCRYPTION_KEY=super-secret-key and QDRANT_API_KEY=qdrant for demo credentials.\n'
+	printf 'Kept the demo N8N_ENCRYPTION_KEY so bundled credentials still decrypt.\n'
 fi
 
 chmod 600 "$ENV_FILE" 2>/dev/null || true
