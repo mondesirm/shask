@@ -16,6 +16,42 @@
     },
     {
       "type": "shell",
+      "label": "Start Project (CPU)",
+      "command": "docker compose -f n8n/compose.yml --profile cpu up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (CPU)",
+      "command": "docker compose -f n8n/compose.yml --profile cpu down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Start Project (AMD)",
+      "command": "docker compose -f n8n/compose.yml --profile gpu-amd up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (AMD)",
+      "command": "docker compose -f n8n/compose.yml --profile gpu-amd down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Start Project (Mac)",
+      "command": "docker compose -f n8n/compose.yml up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (Mac)",
+      "command": "docker compose -f n8n/compose.yml down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
       "label": "Generate Secrets",
       "command": "./scripts/gen-secrets.sh",
       "options": {
