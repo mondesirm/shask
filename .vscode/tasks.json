@@ -1,6 +1,5 @@
 {
   // See https://go.microsoft.com/fwlink/?LinkId=733558
-  // for the documentation about the tasks.json format
   "version": "2.0.0",
   "tasks": [
     {
@@ -17,14 +16,74 @@
     },
     {
       "type": "shell",
+      "label": "Start Project (CPU)",
+      "command": "docker compose -f n8n/compose.yml --profile cpu up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (CPU)",
+      "command": "docker compose -f n8n/compose.yml --profile cpu down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Start Project (AMD)",
+      "command": "docker compose -f n8n/compose.yml --profile gpu-amd up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (AMD)",
+      "command": "docker compose -f n8n/compose.yml --profile gpu-amd down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Start Project (Mac)",
+      "command": "docker compose -f n8n/compose.yml up -d",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Stop Project (Mac)",
+      "command": "docker compose -f n8n/compose.yml down",
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Generate Secrets",
+      "command": "./scripts/gen-secrets.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
       "label": "Check Versions",
-      "command": "curl -fsSL https://get.n8n.io | sh -s -- --version | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+'",
+      "command": "curl -fsSL https://get.n8n.io | sh -s -- --version",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
       "type": "shell",
       "label": "Bump Versions",
       "command": "curl -fsSL https://get.n8n.io | sh -s -- --upgrade",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "type": "shell",
+      "label": "Validate Compose",
+      "command": "docker compose --project-directory n8n -f n8n/compose.yml --profile cpu config >/dev/null && echo OK",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
@@ -45,7 +104,7 @@
       "id": "POSTGRES_USER",
       "type": "promptString",
       "description": "Enter the PostgreSQL username",
-      "default": "root"
+      "default": "n8n"
     },
     {
       "id": "POSTGRES_DB",

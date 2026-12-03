@@ -13,6 +13,30 @@
       "postDebugTask": "Stop Project"
     },
     {
+      "type": "node-terminal",
+      "request": "launch",
+      "name": "Start Project (CPU)",
+      "preLaunchTask": "Start Project (CPU)",
+      "command": "docker compose -f n8n/compose.yml ps --format \"table {{.Name}}\\t{{.Ports}}\"",
+      "postDebugTask": "Stop Project (CPU)"
+    },
+    {
+      "type": "node-terminal",
+      "request": "launch",
+      "name": "Start Project (AMD)",
+      "preLaunchTask": "Start Project (AMD)",
+      "command": "docker compose -f n8n/compose.yml ps --format \"table {{.Name}}\\t{{.Ports}}\"",
+      "postDebugTask": "Stop Project (AMD)"
+    },
+    {
+      "type": "node-terminal",
+      "request": "launch",
+      "name": "Start Project (Mac)",
+      "preLaunchTask": "Start Project (Mac)",
+      "command": "docker compose -f n8n/compose.yml ps --format \"table {{.Name}}\\t{{.Ports}}\"",
+      "postDebugTask": "Stop Project (Mac)"
+    },
+    {
       "type": "editor-browser",
       "request": "launch",
       "name": "Open n8n",
