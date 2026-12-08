@@ -1,8 +1,6 @@
-# n8n stack definition for get-n8n.sh (https://get.n8n.io).
-# Downloaded at install time; the copy in your install directory is yours to
-# edit. On --upgrade the script only repoints the sandbox image tags below at
-# N8N_SANDBOX_VERSION. To review changes between versions:
-# https://github.com/n8n-io/n8n/commits/master/docker/get-n8n-compose.yml
+# n8n + local AI stack for this starter kit (based on get-n8n.sh compose).
+# Run from this directory: docker compose --profile <cpu|gpu-nvidia|gpu-amd> up
+# Or from the repo root via the Makefile.
 # compose-version: 2
 
 # The sandbox service API, runner and sandbox images ship as one release and
@@ -27,8 +25,8 @@ x-n8n: &service-n8n
     DB_POSTGRESDB_DATABASE: ${POSTGRES_DB}
     DB_POSTGRESDB_USER: ${POSTGRES_USER}
     DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
-    N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL}
-    N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+    N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-http://localhost:5678}
+    N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678}
     N8N_DIAGNOSTICS_ENABLED: false
     N8N_PERSONALIZATION_ENABLED: false
     N8N_UNVERIFIED_PACKAGES_ENABLED: true
@@ -36,23 +34,42 @@ x-n8n: &service-n8n
   env_file: .env
 
 x-ollama: &service-ollama
-  image: ollama/ollama:latest
+  image: ollama/ollama:${OLLAMA_VERSION:-0.40.17}
   container_name: ollama
   restart: unless-stopped
+  # Reachable on the compose network as both the service name and "ollama".
+  networks:
+    default:
+      aliases:
+        - ollama
+  # Published on loopback only so host apps (e.g. .deploy) get a stable
+  # http://localhost:11434. Set BIND_ADDRESS=0.0.0.0 in .env to expose on the LAN.
   ports:
-    - 11434:11434
+    - ${BIND_ADDRESS:-127.0.0.1}:11434:11434
   volumes:
     - ollama-data:/root/.ollama
+  healthcheck:
+    test: ['CMD', 'ollama', 'list']
+    interval: 10s
+    timeout: 10s
+    retries: 12
+    start_period: 20s
 
 x-init-ollama: &init-ollama
-  image: ollama/ollama:latest
+  image: ollama/ollama:${OLLAMA_VERSION:-0.40.17}
   container_name: ollama-pull-llama
   entrypoint: ['sh', '-c']
   command:
-  - |
-    sleep 3; ollama pull llama3.2
+    - |
+      echo "Waiting for Ollama…";
+      until ollama list >/dev/null 2>&1; do sleep 1; done;
+      for model in $$OLLAMA_PULL_MODELS; do
+        echo "Pulling $$model";
+        ollama pull "$$model" || exit 1;
+      done
   environment:
     OLLAMA_HOST: ${OLLAMA_HOST:-ollama:11434}
+    OLLAMA_PULL_MODELS: ${OLLAMA_PULL_MODELS:-llama3.2 nomic-embed-text}
   volumes:
     - ollama-data:/root/.ollama
 
@@ -122,7 +139,8 @@ services:
       SANDBOX_RUNNER_CONTROL_GRPC_TLS_CLIENT_CA_FILE: /tls/runner/ca.crt
     volumes:
       - sandbox-tls:/tls:ro
-    # Never expose this container's ports publicly — it runs privileged Docker-in-Docker.
+    # Privileged Docker-in-Docker for the AI sandbox. Local learning only —
+    # never expose this container's ports publicly.
 
   postgres:
     image: postgres:18-alpine
@@ -150,14 +168,16 @@ services:
       sandbox-api:
         condition: service_healthy
     entrypoint: ['sh', '-c']
+    # n8n prints log lines (e.g. "Acquiring database migration lock...") to
+    # stdout, so only count lines shaped like a workflow ID (16 alphanumerics).
     command:
-    - >
-      if [ -z "$(n8n list:workflow --onlyId)" ]; then
-        n8n import:credentials --separate --input=/data/shared/credentials && \
-        n8n import:workflow --separate --input=/data/shared/workflows
-      else
-        echo "Workflows exist, skipping import"
-      fi
+      - >
+        if [ "$$(n8n list:workflow --onlyId 2>/dev/null | grep -Ec '^[A-Za-z0-9]{16}$$')" -eq 0 ]; then
+          n8n import:credentials --separate --input=/data/shared/credentials && \
+          n8n import:workflow --separate --input=/data/shared/workflows
+        else
+          echo "Workflows exist, skipping import"
+        fi
     volumes:
       - ./shared:/data/shared
 
@@ -173,16 +193,27 @@ services:
       n8n-import:
         condition: service_completed_successfully
     ports:
-      - 5678:5678 # the only port that should be internet-facing
+      - 5678:5678 # stable http://localhost:5678; the only port meant to be internet-facing
     volumes:
       - n8n-data:/home/node/.n8n
       - ./shared:/data/shared
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   runners:
     image: ghcr.io/n8n-io/runners:${N8N_VERSION}
     container_name: runners
     depends_on:
-      - n8n
+      n8n:
+        condition: service_healthy
     environment:
       N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
       N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
@@ -191,24 +222,44 @@ services:
     # Runs user code from Code nodes. Never publish this container's ports.
 
   searxng:
-    image: ghcr.io/searxng/searxng:latest
+    image: searxng/searxng:${SEARXNG_VERSION:-2026.11.23-a7163d091}
     container_name: searxng
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET}
     volumes:
       - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
     # Internal-only: n8n reaches it by service name. Never publish its port.
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   qdrant:
-    image: qdrant/qdrant
+    image: qdrant/qdrant:${QDRANT_VERSION:-v1.20.2}
     container_name: qdrant
     restart: unless-stopped
+    # Loopback only: stable http://localhost:6333 for host apps (e.g. .deploy).
+    # Runs without an API key, so keep BIND_ADDRESS at 127.0.0.1 (the default).
     ports:
-      - 6333:6333
-    environment:
-      QDRANT_API_KEY: ${QDRANT_API_KEY:-qdrant}
+      - ${BIND_ADDRESS:-127.0.0.1}:6333:6333
     volumes:
       - qdrant-data:/qdrant/storage
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'bash -c "exec 3<>/dev/tcp/127.0.0.1/6333"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   ollama-cpu:
     <<: *service-ollama
@@ -228,7 +279,7 @@ services:
   ollama-gpu-amd:
     <<: *service-ollama
     profiles: ['gpu-amd']
-    image: ollama/ollama:rocm
+    image: ollama/ollama:${OLLAMA_ROCM_VERSION:-0.40.17-rocm}
     devices:
       - /dev/kfd
       - /dev/dri
@@ -237,17 +288,20 @@ services:
     <<: *init-ollama
     profiles: ['cpu']
     depends_on:
-      - ollama-cpu
+      ollama-cpu:
+        condition: service_healthy
 
   ollama-pull-llama-gpu:
     <<: *init-ollama
     profiles: ['gpu-nvidia']
     depends_on:
-      - ollama-gpu
+      ollama-gpu:
+        condition: service_healthy
 
   ollama-pull-llama-gpu-amd:
     <<: *init-ollama
     profiles: ['gpu-amd']
-    image: ollama/ollama:rocm
+    image: ollama/ollama:${OLLAMA_ROCM_VERSION:-0.40.17-rocm}
     depends_on:
-     - ollama-gpu-amd
+      ollama-gpu-amd:
+        condition: service_healthy
