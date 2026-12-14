@@ -29,5 +29,43 @@ jobs:
 
       - name: Compose config of a generated project
         run: |
-          node bin/create-shask.js /tmp/shask-ci --yes --no-git --harness n8n,hermes --force
-          docker compose --project-directory /tmp/shask-ci -f /tmp/shask-ci/docker-compose.yml --profile cpu config >/dev/null
+          node bin/create-shask.js /tmp/shask-ci --yes --no-git --no-setup --no-start \
+            --harness n8n,hermes,nod --webui --providers openai --name ci-stack --force
+          docker compose --project-directory /tmp/shask-ci config --quiet
+          docker compose --project-directory /tmp/shask-ci \
+            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile nod \
+            config | grep -q 'nod-browser'
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and build
+        run: npm ci && npm run build
+
+      - name: Generate Hermes and Qdrant, set Hermes up, and start the stack
+        run: |
+          node bin/create-shask.js /tmp/shask-smoke --yes --no-git --no-install \
+            --harness hermes --no-ollama --rag --no-webui --name smoke --force --start
+
+      - name: Probe Hermes /health and Qdrant /collections
+        run: |
+          for _ in $(seq 1 36); do
+            if sh /tmp/shask-smoke/scripts/check-endpoints.sh; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose --project-directory /tmp/shask-smoke logs
+          exit 1
+
+      - name: Stop the smoke stack
+        if: always()
+        run: docker compose --project-directory /tmp/shask-smoke --profile hermes --profile qdrant down -v

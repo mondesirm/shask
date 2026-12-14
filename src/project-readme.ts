@@ -41,7 +41,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push('- A Linux host with `/dev/kfd` and `/dev/dri` for the AMD ROCm profile.')
   }
   if (options.harnesses.includes('nod')) {
-    lines.push('- git, to clone [n8n-io/nod](https://github.com/n8n-io/nod) when you build the Nod image.')
+    lines.push('- git, to clone [n8n-io/nod](https://github.com/n8n-io/nod) when setup builds the Nod images.')
   }
   lines.push('')
   lines.push('## Usage')
@@ -49,6 +49,12 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   lines.push('`.env` is already filled with generated secrets. `.env.example` has placeholders only. Do not commit `.env`.')
   lines.push('')
   lines.push('```bash')
+  if (options.harnesses.includes('hermes')) {
+    lines.push(runScript(options.packageManager, 'setup:hermes'))
+  }
+  if (options.harnesses.includes('nod')) {
+    lines.push(runScript(options.packageManager, 'setup:nod'))
+  }
   if (
     options.harnesses.includes('n8n') ||
     options.harnesses.includes('hermes') ||
@@ -59,7 +65,6 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push(runScript(options.packageManager, 'up'))
   }
   if (options.harnesses.includes('nod')) {
-    lines.push(runScript(options.packageManager, 'prepare:nod'))
     lines.push(runScript(options.packageManager, 'up:nod'))
   }
   lines.push(runScript(options.packageManager, 'logs'))
@@ -73,7 +78,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   lines.push('| Service | URL |')
   lines.push('| --- | --- |')
   for (const endpoint of publishedPorts(options)) {
-    const note = endpoint.name === 'nod' ? ' (after `npm run prepare:nod`)' : ''
+    const note = endpoint.name === 'nod' ? ' (after `npm run setup:nod`)' : ''
     lines.push(`| ${endpoint.name} | ${endpoint.url}${note} |`)
   }
   lines.push('')
@@ -114,23 +119,25 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.harnesses.includes('hermes')) {
     lines.push('## Hermes')
     lines.push('')
-    lines.push(`The gateway listens on port ${options.ports.hermes}. Send \`HERMES_API_SERVER_KEY\` as a bearer token.`)
-    lines.push('Provider keys in `.env` are passed into the container. The Hermes dashboard is not enabled; use the gateway API or Open WebUI.')
+    lines.push(`The gateway listens on port ${options.ports.hermes}. Send \`API_SERVER_KEY\` as a bearer token.`)
+    lines.push('`hermes/config.yaml` is mounted at `/opt/data/config.yaml`. It records the model choice and contains no secrets.')
+    lines.push('Provider keys in `.env` are passed into the container. `npm run setup:hermes` pulls the image again.')
     lines.push('')
   }
 
   if (options.harnesses.includes('nod')) {
     lines.push('## Nod')
     lines.push('')
-    lines.push(`Nod is not started by \`${runScript(options.packageManager, 'up')}\`. Its server image is not on a public registry.`)
+    lines.push(`Nod is not part of \`COMPOSE_PROFILES\`. \`${runScript(options.packageManager, 'up')}\` does not start it.`)
+    lines.push('`scripts/setup-nod.sh` clones n8n-io/nod and builds `nod-server`, `nod-browser`, and `nod-workspace`.')
     lines.push('')
     lines.push('```bash')
-    lines.push(runScript(options.packageManager, 'prepare:nod'))
+    lines.push(runScript(options.packageManager, 'setup:nod'))
     lines.push(runScript(options.packageManager, 'up:nod'))
     lines.push('```')
     lines.push('')
     lines.push(`Then open http://localhost:${options.ports.nod} and paste \`NOD_AUTH_TOKEN\` from \`.env\`.`)
-    lines.push('The upstream self-host stack also runs workspace and browser containers. See https://nod.n8n.io/docs/deploy/self-host/ if you need those.')
+    lines.push('Health is `GET /api/health` with that token as a bearer. The stack also runs Postgres, a Docker proxy, a browser, and a workspace.')
     lines.push('')
   }
 

@@ -23,10 +23,14 @@ export interface ProjectOptions {
   git: boolean
   install: boolean
   start: boolean
+  /** Pull the Hermes image and build the Nod images after the files exist. */
+  setup: boolean
 }
 
 export interface SecretGroup {
   keys: string[]
   /** When set, every key in the group is written as this literal instead of a random value. */
   literal?: string
+  /** Nod's vault key must be 32 bytes of base64. Everything else is hex. */
+  format?: 'hex' | 'base64'
 }

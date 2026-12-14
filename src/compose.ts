@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { VERSIONS } from './catalog.js'
+import { VERSIONS, providerEnv } from './catalog.js'
 import { templatesRoot } from './paths.js'
 import type { ProjectOptions } from './types.js'
 
@@ -18,15 +18,47 @@ export function volumeRef(namedVolumes: boolean, name: string, bindPath: string)
   return namedVolumes ? name : bindPath
 }
 
+export function composeProfiles(options: ProjectOptions): string[] {
+  const profiles: string[] = []
+  if (options.harnesses.includes('n8n')) profiles.push('n8n')
+  if (options.harnesses.includes('hermes')) profiles.push('hermes')
+  if (options.ollama) profiles.push(gpuProfile(options.gpu))
+  if (options.rag) profiles.push('qdrant')
+  if (options.webui) profiles.push('webui')
+  return profiles
+}
+
+/** Env key to the volume name or bind path Compose should mount. */
+export function volumeAssignments(options: ProjectOptions): Array<[string, string]> {
+  const named = options.namedVolumes
+  const rows: Array<[string, string]> = []
+  const add = (key: string, name: string, bindPath: string) => {
+    rows.push([key, volumeRef(named, name, bindPath)])
+  }
+  if (options.harnesses.includes('n8n')) {
+    add('N8N_POSTGRES_VOLUME', 'pg-data', './data/postgres')
+    add('N8N_DATA_VOLUME', 'n8n-data', './data/n8n')
+  }
+  if (options.ollama) add('OLLAMA_VOLUME', 'ollama-data', './data/ollama')
+  if (options.rag) add('QDRANT_VOLUME', 'qdrant-data', './data/qdrant')
+  if (options.harnesses.includes('hermes')) add('HERMES_VOLUME', 'hermes-data', './data/hermes')
+  if (options.webui) add('OPEN_WEBUI_VOLUME', 'open-webui-data', './data/open-webui')
+  if (options.harnesses.includes('nod')) {
+    add('NOD_POSTGRES_VOLUME', 'nod-postgres-data', './data/nod-postgres')
+    add('NOD_DATA_VOLUME', 'nod-data', './data/nod')
+    add('NOD_WORKSPACE_VOLUME', 'nod-workspace-data', './data/nod-workspaces')
+    add('NOD_WORKSPACE_TOOLS_VOLUME', 'nod-workspace-tools', './data/nod-workspace-tools')
+    add('NOD_BROWSER_VOLUME', 'nod-browser-data', './data/nod-browser')
+  }
+  return rows
+}
+
 export function namedVolumeNames(options: ProjectOptions): string[] {
   const names: string[] = []
   if (options.harnesses.includes('n8n')) names.push('sandbox-tls')
-  if (options.namedVolumes && options.harnesses.includes('n8n')) names.push('pg-data', 'n8n-data')
-  if (options.namedVolumes && options.ollama) names.push('ollama-data')
-  if (options.namedVolumes && options.rag) names.push('qdrant-data')
-  if (options.namedVolumes && options.harnesses.includes('hermes')) names.push('hermes-data')
-  if (options.namedVolumes && options.webui) names.push('open-webui-data')
-  if (options.namedVolumes && options.harnesses.includes('nod')) names.push('nod-postgres-data', 'nod-data')
+  for (const [, value] of volumeAssignments(options)) {
+    if (!value.startsWith('.') && !value.startsWith('/')) names.push(value)
+  }
   return names
 }
 
@@ -37,7 +69,9 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   chunks.push(`# Ollama: ${options.ollama ? options.gpu : 'off'}`)
   chunks.push(`# Qdrant: ${options.rag ? 'on' : 'off'}`)
   chunks.push(`# Open WebUI: ${options.webui ? 'on' : 'off'}`)
-  chunks.push(`name: ${composeProjectName(options.name)}`)
+  const profiles = composeProfiles(options)
+  chunks.push(`# Profiles in COMPOSE_PROFILES: ${profiles.length > 0 ? profiles.join(', ') : 'none'}`)
+  chunks.push(`name: \${COMPOSE_PROJECT_NAME:-${composeProjectName(options.name)}}`)
   chunks.push('')
 
   if (options.harnesses.includes('n8n')) {
@@ -47,12 +81,7 @@ export function renderCompose(options: ProjectOptions, version: string): string 
 
   const services: string[] = []
   if (options.harnesses.includes('n8n')) {
-    const raw = readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd()
-    services.push(
-      raw
-        .replaceAll('__PG_VOLUME__', volumeRef(options.namedVolumes, 'pg-data', './data/postgres'))
-        .replaceAll('__N8N_VOLUME__', volumeRef(options.namedVolumes, 'n8n-data', './data/n8n')),
-    )
+    services.push(readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd())
   }
   if (options.ollama) services.push(renderOllama(options).trimEnd())
   if (options.rag) services.push(renderQdrant(options).trimEnd())
@@ -69,12 +98,23 @@ export function renderCompose(options: ProjectOptions, version: string): string 
     chunks.push('volumes:')
     for (const name of volumes) chunks.push(`  ${name}:`)
   }
+  if (options.harnesses.includes('nod')) {
+    chunks.push('')
+    chunks.push('networks:')
+    chunks.push('  nod-backend:')
+    chunks.push('    internal: true')
+    chunks.push('  nod-control:')
+    chunks.push('    internal: true')
+    chunks.push('  nod-outbound:')
+    chunks.push('  nod-browser:')
+    chunks.push('  nod-workspace:')
+  }
   chunks.push('')
   return chunks.join('\n')
 }
 
-function renderOllama(options: ProjectOptions): string {
-  const volume = volumeRef(options.namedVolumes, 'ollama-data', './data/ollama')
+function renderOllama(_options: ProjectOptions): string {
+  const volume = '${OLLAMA_VOLUME:-ollama-data}'
   const base = (name: string, profile: string, image: string, extra: string): string => {
     return `  ${name}:
     image: ${image}
@@ -144,10 +184,11 @@ ${extra}    healthcheck:
   ].join('\n\n')
 }
 
-function renderQdrant(options: ProjectOptions): string {
-  const volume = volumeRef(options.namedVolumes, 'qdrant-data', './data/qdrant')
+function renderQdrant(_options: ProjectOptions): string {
+  const volume = '${QDRANT_VOLUME:-qdrant-data}'
   return `  qdrant:
     image: qdrant/qdrant:\${QDRANT_VERSION:-${VERSIONS.qdrant}}
+    profiles: ["qdrant"]
     restart: unless-stopped
     ports:
       - \${BIND_ADDRESS:-127.0.0.1}:\${QDRANT_PORT:-6333}:6333
@@ -162,44 +203,50 @@ function renderQdrant(options: ProjectOptions): string {
 }
 
 function renderHermes(options: ProjectOptions): string {
-  const volume = volumeRef(options.namedVolumes, 'hermes-data', './data/hermes')
-  const providerEnv = options.providers
+  const volume = '${HERMES_VOLUME:-hermes-data}'
+  const providerLines = options.providers
     .map((id) => {
-      const key = {
-        openai: 'OPENAI_API_KEY',
-        anthropic: 'ANTHROPIC_API_KEY',
-        google: 'GOOGLE_API_KEY',
-        openrouter: 'OPENROUTER_API_KEY',
-        groq: 'GROQ_API_KEY',
-        mistral: 'MISTRAL_API_KEY',
-      }[id]
+      const key = providerEnv(id)
       return key ? `      ${key}: \${${key}:-}` : ''
     })
     .filter(Boolean)
-    .join('\n')
-  const providerBlock = providerEnv ? `\n${providerEnv}` : ''
+  if (options.providers.includes('google')) {
+    providerLines.push('      GEMINI_API_KEY: ${GOOGLE_API_KEY:-}')
+  }
+  const providerBlock = providerLines.length > 0 ? `\n${providerLines.join('\n')}` : ''
   return `  hermes:
     image: nousresearch/hermes-agent:\${HERMES_TAG:-${VERSIONS.hermes}}
+    profiles: ["hermes"]
     restart: unless-stopped
     command: ["gateway", "run"]
     env_file: .env
     environment:
-      API_SERVER_ENABLED: "true"
-      API_SERVER_HOST: 0.0.0.0
-      API_SERVER_KEY: \${HERMES_API_SERVER_KEY:-change-me}${providerBlock}
+      API_SERVER_ENABLED: \${API_SERVER_ENABLED:-true}
+      API_SERVER_HOST: \${API_SERVER_HOST:-0.0.0.0}
+      API_SERVER_PORT: \${API_SERVER_PORT:-8642}
+      API_SERVER_KEY: \${API_SERVER_KEY:-change-me}
+      API_SERVER_CORS_ORIGINS: \${API_SERVER_CORS_ORIGINS:-}
+      API_SERVER_MODEL_NAME: \${API_SERVER_MODEL_NAME:-hermes}${providerBlock}
     ports:
-      - \${BIND_ADDRESS:-127.0.0.1}:\${HERMES_PORT:-8642}:8642
+      - \${BIND_ADDRESS:-127.0.0.1}:\${HERMES_PORT:-8642}:\${API_SERVER_PORT:-8642}
     volumes:
-      - ${volume}:/opt/data`
+      - ${volume}:/opt/data
+      - \${HERMES_CONFIG:-./hermes/config.yaml}:/opt/data/config.yaml:ro`
 }
 
 function renderWebui(options: ProjectOptions): string {
-  const volume = volumeRef(options.namedVolumes, 'open-webui-data', './data/open-webui')
+  const volume = '${OPEN_WEBUI_VOLUME:-open-webui-data}'
+  const env = ['      OLLAMA_BASE_URL: http://ollama:11434']
+  if (options.harnesses.includes('hermes')) {
+    env.push('      OPENAI_API_BASE_URL: http://hermes:${API_SERVER_PORT:-8642}/v1')
+    env.push('      OPENAI_API_KEY: ${API_SERVER_KEY:-}')
+  }
   return `  open-webui:
     image: ghcr.io/open-webui/open-webui:\${OPEN_WEBUI_TAG:-${VERSIONS.openWebui}}
+    profiles: ["webui"]
     restart: unless-stopped
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
+${env.join('\n')}
     ports:
       - \${BIND_ADDRESS:-127.0.0.1}:\${OPEN_WEBUI_PORT:-3000}:8080
     volumes:
@@ -207,10 +254,9 @@ function renderWebui(options: ProjectOptions): string {
 }
 
 function renderNod(options: ProjectOptions): string {
-  const pg = volumeRef(options.namedVolumes, 'nod-postgres-data', './data/nod-postgres')
-  const data = volumeRef(options.namedVolumes, 'nod-data', './data/nod')
+  const project = composeProjectName(options.name)
   return `  nod-postgres:
-    image: postgres:${VERSIONS.nodPostgres}
+    image: \${NOD_POSTGRES_IMAGE:-postgres:${VERSIONS.nodPostgres}}
     profiles: ["nod"]
     restart: unless-stopped
     environment:
@@ -218,15 +264,109 @@ function renderNod(options: ProjectOptions): string {
       POSTGRES_PASSWORD: \${NOD_POSTGRES_PASSWORD:-change-me}
       POSTGRES_DB: nod
     volumes:
-      - ${pg}:/var/lib/postgresql/data
+      - \${NOD_POSTGRES_VOLUME:-nod-postgres-data}:/var/lib/postgresql/data
+    networks: [nod-backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nod -d nod"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  runtime:
+    image: \${NOD_RUNTIME_IMAGE:-node:24.21.0-bookworm-slim}
+    profiles: ["nod"]
+    restart: unless-stopped
+    init: true
+    command: ["node", "/app/docker-proxy.mjs"]
+    environment:
+      WORKSPACE_CONTAINER: \${WORKSPACE_CONTAINER:-nod-workspace-${project}}
+      BROWSER_CONTAINER: \${BROWSER_CONTAINER:-nod-browser-${project}}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./nod/docker-proxy.mjs:/app/docker-proxy.mjs:ro
+    networks: [nod-control]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 128m
+
+  browser:
+    image: nod-browser:\${NOD_IMAGE_TAG:-local}
+    profiles: ["nod"]
+    container_name: \${BROWSER_CONTAINER:-nod-browser-${project}}
+    hostname: nod-browser
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    pids_limit: 1024
+    mem_limit: \${NOD_BROWSER_MEMORY:-3g}
+    shm_size: 512m
+    volumes:
+      - \${NOD_BROWSER_VOLUME:-nod-browser-data}:/data
+    tmpfs:
+      - /tmp:size=512m
+      - /home/node:uid=1000,gid=1000,mode=700,size=256m
+    networks: [nod-browser]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const s=require('node:net').connect('/data/control.sock');s.on('connect',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  workspace-network:
+    image: nod-workspace:\${NOD_IMAGE_TAG:-local}
+    profiles: ["nod"]
+    pull_policy: never
+    dns: [1.1.1.1, 8.8.8.8]
+    user: root
+    restart: unless-stopped
+    init: true
+    entrypoint: /usr/local/bin/nod-workspace-network
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=1m
+    pids_limit: 32
+    mem_limit: 64m
+    networks: [nod-workspace]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/network-ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  workspace:
+    image: nod-workspace:\${NOD_IMAGE_TAG:-local}
+    profiles: ["nod"]
+    container_name: \${WORKSPACE_CONTAINER:-nod-workspace-${project}}
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: \${NOD_WORKSPACE_MEMORY:-2g}
+    volumes:
+      - \${NOD_WORKSPACE_VOLUME:-nod-workspace-data}:/workspace
+      - \${NOD_WORKSPACE_TOOLS_VOLUME:-nod-workspace-tools}:/home/node
+    network_mode: service:workspace-network
+    depends_on:
+      workspace-network:
+        condition: service_healthy
+    command: ["sleep", "infinity"]
+
   nod:
-    image: \${NOD_IMAGE:-nod-server:local}
+    image: nod-server:\${NOD_IMAGE_TAG:-local}
     profiles: ["nod"]
     restart: unless-stopped
     init: true
@@ -236,15 +376,43 @@ function renderNod(options: ProjectOptions): string {
       NOD_ENVIRONMENT: production
       NOD_HOST: 0.0.0.0
       PORT: \${NOD_PORT:-4310}
-      NOD_PUBLIC_URL: \${NOD_PUBLIC_URL:-http://localhost:4310}
+      NOD_PUBLIC_URL: \${NOD_PUBLIC_URL:-http://localhost:${options.ports.nod}}
+      NOD_AUTH_TOKEN: \${NOD_AUTH_TOKEN:-change-me}
+      NOD_VAULT_KEY: \${NOD_VAULT_KEY:-change-me}
+      NOD_ANALYTICS_ENABLED: \${NOD_ANALYTICS_ENABLED:-false}
+      NOD_DATA_ROOT: \${NOD_DATA_ROOT:-/var/lib/nod}
       DATABASE_URL: postgresql://nod:\${NOD_POSTGRES_PASSWORD:-change-me}@nod-postgres:5432/nod
+      DOCKER_HOST: tcp://runtime:2375
+      WORKSPACE_CONTAINER: \${WORKSPACE_CONTAINER:-nod-workspace-${project}}
+      BROWSER_CONTAINER: \${BROWSER_CONTAINER:-nod-browser-${project}}
     ports:
-      - \${BIND_ADDRESS:-127.0.0.1}:\${NOD_PORT:-4310}:\${NOD_PORT:-4310}
+      - \${NOD_BIND_ADDRESS:-127.0.0.1}:\${NOD_PORT:-4310}:\${NOD_PORT:-4310}
     volumes:
-      - ${data}:/var/lib/nod
+      - \${NOD_DATA_VOLUME:-nod-data}:/var/lib/nod
+      - \${NOD_WORKSPACE_VOLUME:-nod-workspace-data}:/var/lib/nod/workspaces
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=1777,size=256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: \${NOD_SERVER_MEMORY:-2g}
+    networks: [nod-backend, nod-control, nod-outbound]
     depends_on:
       nod-postgres:
-        condition: service_healthy`
+        condition: service_healthy
+      runtime:
+        condition: service_started
+      browser:
+        condition: service_healthy
+      workspace:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "/app/healthcheck.mjs"]
+      interval: 15s
+      timeout: 6s
+      retries: 10
+      start_period: 60s`
 }
 
 export function gpuProfile(gpu: ProjectOptions['gpu']): string {

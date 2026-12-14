@@ -489,6 +489,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     git: required(git, 'Choose whether to initialize git'),
     install: required(install, 'Choose whether to install dependencies'),
     start: required(start, 'Choose whether to start the stack'),
+    setup: flags.setup ?? true,
   }
   assertOptions(options)
   return options

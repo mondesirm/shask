@@ -61,6 +61,7 @@ export function sample(overrides: Partial<ProjectOptions> = {}): ProjectOptions 
     git: false,
     install: false,
     start: false,
+    setup: true,
     ...overrides,
   }
 }

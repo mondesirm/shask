@@ -174,6 +174,7 @@ export const FLAG_DOCS = [
   ['--git / --no-git', 'git init, and commit when a git identity exists. Default with --yes: yes'],
   ['--install / --no-install', 'Run the package manager after writing files. Default: no'],
   ['--start / --no-start', 'docker compose up -d after writing files. Default: no'],
+  ['--setup / --no-setup', 'After the files exist, pull Hermes and build Nod. Default: yes'],
   ['--help, -h', 'Show flags'],
   ['--version, -v', 'Print the scaffolder version'],
 ] as const
@@ -196,4 +197,31 @@ export function providerIds(): ProviderId[] {
 
 export function providerEnv(id: string): string | undefined {
   return PROVIDERS.find((item) => item.id === id)?.env
+}
+
+/**
+ * Hermes provider ids are not the prompt ids.
+ * `openai` is a Hermes alias for OpenRouter, so the OpenAI API is `openai-api`.
+ * Groq and Mistral are OpenAI-compatible endpoints (`provider: custom`).
+ */
+export const HERMES_PROVIDER_DEFAULTS: Record<
+  string,
+  { provider: string; model: string; baseUrl?: string; keyEnv: string }
+> = {
+  openai: { provider: 'openai-api', model: 'gpt-4o-mini', keyEnv: 'OPENAI_API_KEY' },
+  anthropic: { provider: 'anthropic', model: 'claude-sonnet-4-5', keyEnv: 'ANTHROPIC_API_KEY' },
+  google: { provider: 'gemini', model: 'gemini-2.5-flash', keyEnv: 'GOOGLE_API_KEY' },
+  openrouter: { provider: 'openrouter', model: 'openai/gpt-4o-mini', keyEnv: 'OPENROUTER_API_KEY' },
+  groq: {
+    provider: 'custom',
+    model: 'llama-3.3-70b-versatile',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    keyEnv: 'GROQ_API_KEY',
+  },
+  mistral: {
+    provider: 'custom',
+    model: 'mistral-small-latest',
+    baseUrl: 'https://api.mistral.ai/v1',
+    keyEnv: 'MISTRAL_API_KEY',
+  },
 }

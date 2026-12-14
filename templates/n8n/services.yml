@@ -1,4 +1,5 @@
   sandbox-certs:
+    profiles: ["n8n"]
     image: ghcr.io/n8n-io/n8n-sandbox-service-api:${N8N_SANDBOX_VERSION:-1.8.1}
     user: "0:0"
     entrypoint: ["sh", "-c"]
@@ -13,6 +14,7 @@
       - sandbox-tls:/tls
 
   sandbox-api:
+    profiles: ["n8n"]
     image: ghcr.io/n8n-io/n8n-sandbox-service-api:${N8N_SANDBOX_VERSION:-1.8.1}
     depends_on:
       sandbox-certs:
@@ -36,6 +38,7 @@
       start_period: 10s
 
   sandbox-runner-1:
+    profiles: ["n8n"]
     image: ghcr.io/n8n-io/n8n-sandbox-service-runner-dind:${N8N_SANDBOX_VERSION:-1.8.1}
     privileged: true
     depends_on:
@@ -60,6 +63,7 @@
       - sandbox-tls:/tls:ro
 
   postgres:
+    profiles: ["n8n"]
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
@@ -68,7 +72,7 @@
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-password}
       PGDATA: /var/lib/postgresql/data
     volumes:
-      - __PG_VOLUME__:/var/lib/postgresql/data
+      - ${N8N_POSTGRES_VOLUME:-pg-data}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U ${POSTGRES_USER:-n8n} -d ${POSTGRES_DB:-n8n}"]
       interval: 5s
@@ -107,7 +111,7 @@
     ports:
       - ${N8N_PORT:-5678}:5678
     volumes:
-      - __N8N_VOLUME__:/home/node/.n8n
+      - ${N8N_DATA_VOLUME:-n8n-data}:/home/node/.n8n
       - ./n8n/shared:/data/shared
     healthcheck:
       test:
@@ -121,6 +125,7 @@
       start_period: 30s
 
   runners:
+    profiles: ["n8n"]
     image: ghcr.io/n8n-io/runners:${N8N_VERSION:-2.48.8}
     depends_on:
       n8n:
@@ -131,6 +136,7 @@
       N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "15"
 
   searxng:
+    profiles: ["n8n"]
     image: searxng/searxng:${SEARXNG_VERSION:-2026.11.23-a7163d091}
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:-change-me-to-a-unique-secret}
