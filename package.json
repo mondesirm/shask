@@ -1,6 +1,6 @@
 {
   "name": "create-shask",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scaffold a local Shask stack: n8n, Nod, Hermes, Ollama, and Qdrant.",
   "type": "module",
   "bin": {

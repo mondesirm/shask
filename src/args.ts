@@ -25,6 +25,7 @@ export interface Flags {
   git?: boolean
   install?: boolean
   start?: boolean
+  setup?: boolean
 }
 
 function splitList(value: string | string[] | undefined): string[] | undefined {
@@ -86,6 +87,7 @@ export function parseArgs(argv: string[]): Flags {
         git: { type: 'boolean' },
         install: { type: 'boolean' },
         start: { type: 'boolean' },
+        setup: { type: 'boolean' },
       },
     })
   } catch (error) {
@@ -132,6 +134,7 @@ export function parseArgs(argv: string[]): Flags {
     git: asOptionalBool(values.git),
     install: asOptionalBool(values.install),
     start: asOptionalBool(values.start),
+    setup: asOptionalBool(values.setup),
   }
 }
 
@@ -168,6 +171,7 @@ Flags
   --git / --no-git           git init (default with --yes: yes)
   --install / --no-install   Install after writing files (default: no)
   --start / --no-start       docker compose up -d (default: no)
+  --setup / --no-setup       Pull Hermes and build Nod after writing files (default: yes)
   --help, -h                 Show this help
   --version, -v              Print the version
 

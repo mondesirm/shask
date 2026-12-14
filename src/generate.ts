@@ -6,7 +6,8 @@ import { renderCompose } from './compose.js'
 import { exampleValues, renderEnv } from './envfile.js'
 import { assertOptions } from './options.js'
 import { renderProjectReadme } from './project-readme.js'
-import { createSecretValues, renderCheckScript, renderGenSecretsScript, renderPrepareNodScript } from './secrets.js'
+import { renderHermesConfig } from './hermes-config.js'
+import { createSecretValues, renderCheckScript, renderGenSecretsScript, renderSetupHermesScript, renderSetupNodScript } from './secrets.js'
 import { renderSummary, upScript } from './summary.js'
 import type { ProjectOptions } from './types.js'
 
@@ -47,8 +48,13 @@ export function generateProject(
   write('scripts/check-endpoints.sh', renderCheckScript(options), 0o755)
   write('LICENSE', cpLicense())
 
+  if (options.harnesses.includes('hermes')) {
+    write('hermes/config.yaml', renderHermesConfig(options))
+    write('scripts/setup-hermes.sh', renderSetupHermesScript(), 0o755)
+  }
   if (options.harnesses.includes('nod')) {
-    write('scripts/prepare-nod.sh', renderPrepareNodScript(), 0o755)
+    write('scripts/setup-nod.sh', renderSetupNodScript(), 0o755)
+    write('nod/README.md', nodReadme())
   }
   if (options.harnesses.includes('n8n')) {
     cpSync(join(templatesRoot(), 'n8n', 'shared'), join(directory, 'n8n', 'shared'), { recursive: true })
@@ -68,6 +74,7 @@ function gitignore(): string {
 data/
 node_modules/
 .nod-src/
+nod/docker-proxy.mjs
 *.tgz
 `
 }
@@ -75,15 +82,18 @@ node_modules/
 function projectPackage(options: ProjectOptions): Record<string, unknown> {
   const scripts: Record<string, string> = {
     up: upScript(options),
-    down: 'docker compose --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down',
+    down: 'docker compose --profile n8n --profile hermes --profile qdrant --profile webui --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down',
     logs: 'docker compose logs -f',
     ps: 'docker compose ps',
     config: 'docker compose config',
     secrets: 'sh ./scripts/gen-secrets.sh',
     check: 'sh ./scripts/check-endpoints.sh',
   }
+  if (options.harnesses.includes('hermes')) {
+    scripts['setup:hermes'] = 'sh ./scripts/setup-hermes.sh'
+  }
   if (options.harnesses.includes('nod')) {
-    scripts['prepare:nod'] = 'sh ./scripts/prepare-nod.sh'
+    scripts['setup:nod'] = 'sh ./scripts/setup-nod.sh'
     scripts['up:nod'] = 'docker compose --profile nod up -d'
   }
   return {
@@ -96,22 +106,29 @@ function projectPackage(options: ProjectOptions): Record<string, unknown> {
 
 function makefile(options: ProjectOptions): string {
   const up = upScript(options)
+  const hermes = options.harnesses.includes('hermes')
+    ? `
+setup-hermes:
+\tsh ./scripts/setup-hermes.sh
+`
+    : ''
   const nod = options.harnesses.includes('nod')
     ? `
-prepare-nod:
-\tsh ./scripts/prepare-nod.sh
+setup-nod:
+\tsh ./scripts/setup-nod.sh
 
 up-nod:
 \tdocker compose --profile nod up -d
 `
     : ''
-  return `.PHONY: up down logs ps config secrets check${nod ? ' prepare-nod up-nod' : ''}
+  const extra = `${hermes ? ' setup-hermes' : ''}${nod ? ' setup-nod up-nod' : ''}`
+  return `.PHONY: up down logs ps config secrets check${extra}
 
 up:
 \t${up}
 
 down:
-\tdocker compose --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down
+\tdocker compose --profile n8n --profile hermes --profile qdrant --profile webui --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down
 
 logs:
 \tdocker compose logs -f
@@ -127,7 +144,14 @@ secrets:
 
 check:
 \tsh ./scripts/check-endpoints.sh
-${nod}`
+${hermes}${nod}`
+}
+
+function nodReadme(): string {
+  return `# Nod runtime files
+
+\`scripts/setup-nod.sh\` copies \`docker-proxy.mjs\` from the n8n-io/nod checkout into this directory. Compose mounts that file into the runtime container. It is gitignored because setup regenerates it from the cloned revision.
+`
 }
 
 export function publicConfig(options: ProjectOptions, version: string): Record<string, unknown> {
@@ -146,5 +170,6 @@ export function publicConfig(options: ProjectOptions, version: string): Record<s
     ports: options.ports,
     namedVolumes: options.namedVolumes,
     packageManager: options.packageManager,
+    setup: options.setup,
   }
 }

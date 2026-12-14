@@ -8,7 +8,7 @@ import { collectOptions, ScaffoldCancelled, type CollectInput } from './prompts.
 import { detectPrereqs } from './prereqs.js'
 import { renderNextSteps, renderSummary } from './summary.js'
 import { hasPublicServices } from './summary.js'
-import { initializeGit, installDependencies, startStack } from './tasks.js'
+import { initializeGit, installDependencies, setupHermes, setupNod, startNod, startStack } from './tasks.js'
 import type { ProjectOptions } from './types.js'
 
 export interface CliDeps {
@@ -18,6 +18,8 @@ export interface CliDeps {
   env?: NodeJS.ProcessEnv
   runGit?: (directory: string) => string
   runInstall?: (directory: string, options: ProjectOptions) => void
+  runSetupHermes?: (directory: string, options: ProjectOptions) => void
+  runSetupNod?: (directory: string, options: ProjectOptions) => void
   runStart?: (directory: string, options: ProjectOptions) => void
   prereqs?: CollectInput['prereqs']
   probe?: CollectInput['probe']
@@ -62,6 +64,28 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
 
     const notes: string[] = []
     let failed = false
+    let nodReady = false
+    if (options.setup && options.harnesses.includes('hermes')) {
+      try {
+        if (deps.runSetupHermes) deps.runSetupHermes(options.directory, options)
+        else setupHermes(options.directory, deps.env)
+        notes.push('Installed the Hermes image and checked hermes/config.yaml.')
+      } catch (error) {
+        failed = true
+        notes.push(`Hermes setup failed: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    if (options.setup && options.harnesses.includes('nod')) {
+      try {
+        if (deps.runSetupNod) deps.runSetupNod(options.directory, options)
+        else setupNod(options.directory, deps.env)
+        nodReady = true
+        notes.push('Built the Nod server, browser, and workspace images.')
+      } catch (error) {
+        failed = true
+        notes.push(`Nod setup failed: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     if (options.git) {
       try {
         const message = (deps.runGit ?? ((directory: string) => initializeGit(directory, deps.env)))(options.directory)
@@ -85,16 +109,30 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
       if (!prereqs.docker || !prereqs.compose) {
         failed = true
         notes.push('Docker Compose is not available, so the stack was not started.')
-      } else if (!hasPublicServices(options)) {
-        notes.push('Nod has no public image, so it was not started. Run npm run prepare:nod, then npm run up.')
       } else {
-        try {
-          if (deps.runStart) deps.runStart(options.directory, options)
-          else startStack(options.directory, options, deps.env)
-          notes.push('Started docker compose.')
-        } catch (error) {
-          failed = true
-          notes.push(`docker compose up failed: ${error instanceof Error ? error.message : String(error)}`)
+        if (hasPublicServices(options)) {
+          try {
+            if (deps.runStart) deps.runStart(options.directory, options)
+            else startStack(options.directory, options, deps.env)
+            notes.push('Started docker compose.')
+          } catch (error) {
+            failed = true
+            notes.push(`docker compose up failed: ${error instanceof Error ? error.message : String(error)}`)
+          }
+        }
+        if (options.harnesses.includes('nod')) {
+          if (!nodReady) {
+            notes.push('Nod was not started. Run the Nod setup, then npm run up:nod.')
+          } else {
+            try {
+              if (deps.runStart) deps.runStart(options.directory, options)
+              else startNod(options.directory, deps.env)
+              notes.push('Started Nod with the nod profile.')
+            } catch (error) {
+              failed = true
+              notes.push(`Nod compose up failed: ${error instanceof Error ? error.message : String(error)}`)
+            }
+          }
         }
       }
     }

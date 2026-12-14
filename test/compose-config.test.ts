@@ -1,0 +1,50 @@
+import { spawnSync } from 'node:child_process'
+import { describe, expect, it } from 'vitest'
+
+import { generateProject } from '../src/generate.js'
+import { sample, tempDir } from './helpers.js'
+
+const docker = spawnSync('docker', ['info'], { encoding: 'utf8' })
+const run = docker.status === 0 ? describe : describe.skip
+
+run('docker compose config', () => {
+  it('accepts a generated project, including the nod profile', () => {
+    const directory = tempDir()
+    generateProject(
+      sample({
+        directory,
+        name: 'ci-stack',
+        harnesses: ['n8n', 'hermes', 'nod'],
+        webui: true,
+        gpu: 'cpu',
+        providers: ['openai'],
+        namedVolumes: true,
+      }),
+      '0.2.0',
+      () => 'c'.repeat(64),
+    )
+    const selected = spawnSync('docker', ['compose', 'config'], {
+      cwd: directory,
+      encoding: 'utf8',
+    })
+    expect(selected.status, selected.stderr).toBe(0)
+    expect(selected.stdout).toContain('n8n:')
+    expect(selected.stdout).toContain('hermes:')
+    expect(selected.stdout).toContain('qdrant:')
+    expect(selected.stdout).toContain('open-webui:')
+    expect(selected.stdout).not.toContain('\n  nod:')
+
+    const result = spawnSync(
+      'docker',
+      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'nod', 'config'],
+      { cwd: directory, encoding: 'utf8' },
+    )
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('hermes:')
+    expect(result.stdout).toContain('nod:')
+    expect(result.stdout).toContain('browser:')
+    expect(result.stdout).toContain('workspace:')
+    expect(result.stdout).toContain('runtime:')
+    expect(result.stdout).toContain('name: ci-stack')
+  })
+})

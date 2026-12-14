@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,7 +41,7 @@ describe('cli', () => {
     try {
       expect(await main(['--version'])).toBe(0)
       expect(await main(['--help'])).toBe(0)
-      expect(logs.join('\n')).toContain('0.1.0')
+      expect(logs.join('\n')).toContain('0.2.0')
       expect(logs.join('\n')).toContain('--harness')
     } finally {
       spy.mockRestore()
@@ -62,8 +62,87 @@ describe('cli', () => {
       })
       expect(code).toBe(0)
       const compose = readFileSync(join(cwd, 'demo', 'docker-compose.yml'), 'utf8')
-      expect(compose).toContain('name: demo')
+      expect(compose).toContain('name: ${COMPOSE_PROJECT_NAME:-demo}')
+      expect(readFileSync(join(cwd, 'demo', '.env'), 'utf8')).toContain('COMPOSE_PROJECT_NAME=demo')
       expect(compose).toContain('n8n:')
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+
+  it('sets up hermes and nod from the CLI without a daemon when those steps are stubbed', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'shask-cli-'))
+    let hermes = 0
+    let nod = 0
+    let started = 0
+    try {
+      const code = await main(
+        ['--yes', '--no-git', '--no-start', '--harness', 'hermes,nod', '--no-ollama', '--no-rag', '--name', 'demo', '--dir', 'demo'],
+        {
+          cwd,
+          isTTY: false,
+          isPortFree: async () => true,
+          prereqs: ready,
+          runSetupHermes() {
+            hermes += 1
+          },
+          runSetupNod() {
+            nod += 1
+          },
+          runStart() {
+            started += 1
+          },
+        },
+      )
+      expect(code).toBe(0)
+      expect(hermes).toBe(1)
+      expect(nod).toBe(1)
+      expect(started).toBe(0)
+      expect(existsSync(join(cwd, 'demo', 'hermes', 'config.yaml'))).toBe(true)
+      expect(existsSync(join(cwd, 'demo', 'scripts', 'setup-hermes.sh'))).toBe(true)
+      expect(existsSync(join(cwd, 'demo', 'scripts', 'setup-nod.sh'))).toBe(true)
+      const env = readFileSync(join(cwd, 'demo', '.env'), 'utf8')
+      expect(env).toContain('SHASK_HARNESSES=hermes,nod')
+      expect(env).toContain('OLLAMA_ENABLED=false')
+      expect(env).toContain('QDRANT_ENABLED=false')
+      expect(env).toContain('API_SERVER_ENABLED=true')
+      expect(env).toContain('NOD_PROFILE=nod')
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+
+  it('skips harness setup when --no-setup is set', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'shask-cli-'))
+    try {
+      const code = await main(
+        [
+          '--yes',
+          '--no-git',
+          '--no-start',
+          '--no-setup',
+          '--harness',
+          'hermes',
+          '--no-ollama',
+          '--no-rag',
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+        ],
+        {
+          cwd,
+          isTTY: false,
+          isPortFree: async () => true,
+          prereqs: ready,
+          runSetupHermes() {
+            throw new Error('setup should not run')
+          },
+        },
+      )
+      expect(code).toBe(0)
+      expect(readFileSync(join(cwd, 'demo', '.env'), 'utf8')).toContain('SHASK_SETUP=false')
+      expect(existsSync(join(cwd, 'demo', 'scripts', 'setup-hermes.sh'))).toBe(true)
     } finally {
       rmSync(cwd, { recursive: true, force: true })
     }

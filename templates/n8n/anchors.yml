@@ -1,4 +1,5 @@
 x-n8n: &service-n8n
+  profiles: ["n8n"]
   image: docker.io/n8nio/n8n:${N8N_VERSION:-2.48.8}
   environment:
     DB_TYPE: postgresdb

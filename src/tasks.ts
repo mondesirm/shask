@@ -52,3 +52,15 @@ export function startStack(directory: string, options: ProjectOptions, env: Node
   if (!command) throw new Error('Missing compose command')
   runCommand(command, args, directory, env)
 }
+
+export function setupHermes(directory: string, env: NodeJS.ProcessEnv = process.env): void {
+  runCommand('sh', ['./scripts/setup-hermes.sh'], directory, env)
+}
+
+export function setupNod(directory: string, env: NodeJS.ProcessEnv = process.env): void {
+  runCommand('sh', ['./scripts/setup-nod.sh'], directory, env)
+}
+
+export function startNod(directory: string, env: NodeJS.ProcessEnv = process.env): void {
+  runCommand('docker', ['compose', '--profile', 'nod', 'up', '-d'], directory, env)
+}

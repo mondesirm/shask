@@ -34,8 +34,13 @@ export function renderSummary(options: ProjectOptions): string {
 
 export function renderNextSteps(options: ProjectOptions, notes: string[]): string {
   const lines = [`cd ${options.directory}`]
+  if (options.harnesses.includes('hermes') && !options.setup) {
+    lines.push(`${runScript(options.packageManager, 'setup:hermes')}    # pulls the Hermes image`)
+  }
   if (options.harnesses.includes('nod')) {
-    lines.push(`${runScript(options.packageManager, 'prepare:nod')}    # clones n8n-io/nod and builds nod-server:local`)
+    if (!options.setup) {
+      lines.push(`${runScript(options.packageManager, 'setup:nod')}    # clones n8n-io/nod and builds the Nod images`)
+    }
     lines.push(runScript(options.packageManager, 'up:nod'))
   }
   const startsMain =
@@ -50,7 +55,7 @@ export function renderNextSteps(options: ProjectOptions, notes: string[]): strin
     lines.push(`${endpoint.name}: ${endpoint.url}`)
   }
   if (options.harnesses.includes('nod')) {
-    lines.push(`nod: http://127.0.0.1:${options.ports.nod} (after the image is built)`)
+    lines.push(`nod: http://127.0.0.1:${options.ports.nod}/api/health (Bearer NOD_AUTH_TOKEN)`)
   }
   if (options.providers.length > 0) {
     const filled = options.providers.filter((id) => {
