@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Docs match this version
+        run: npm run check:docs
+
+      - name: Build and pack
+        run: npm run build && npm pack --dry-run
+
+      - name: Compose config of a generated project
+        run: |
+          node bin/create-shask.js /tmp/shask-ci --yes --no-git --harness n8n,hermes --force
+          docker compose --project-directory /tmp/shask-ci -f /tmp/shask-ci/docker-compose.yml --profile cpu config >/dev/null

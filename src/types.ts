@@ -1,0 +1,32 @@
+import type { GpuMode, Harness, PackageManager, PortName } from './catalog.js'
+
+export interface ProjectOptions {
+  name: string
+  directory: string
+  force: boolean
+  harnesses: Harness[]
+  ollama: boolean
+  models: string[]
+  gpu: GpuMode
+  providers: string[]
+  /** Env name to value. Empty string means the placeholder is left blank. */
+  providerKeys: Record<string, string>
+  rag: boolean
+  /** Null when Qdrant is off, Ollama is off, or the user skipped an embedding pull. */
+  embedding: string | null
+  webui: boolean
+  bindAddress: string
+  ports: Record<PortName, number>
+  /** True uses named volumes. False uses bind mounts under ./data. */
+  namedVolumes: boolean
+  packageManager: PackageManager
+  git: boolean
+  install: boolean
+  start: boolean
+}
+
+export interface SecretGroup {
+  keys: string[]
+  /** When set, every key in the group is written as this literal instead of a random value. */
+  literal?: string
+}

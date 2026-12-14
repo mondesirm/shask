@@ -1,0 +1,61 @@
+{
+  "name": "create-shask",
+  "version": "0.1.0",
+  "description": "Scaffold a local Shask stack: n8n, Nod, Hermes, Ollama, and Qdrant.",
+  "type": "module",
+  "bin": {
+    "create-shask": "./bin/create-shask.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "templates",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mondesirm/shask.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mondesirm/shask/issues"
+  },
+  "homepage": "https://github.com/mondesirm/shask#readme",
+  "keywords": [
+    "create-shask",
+    "shask",
+    "n8n",
+    "ollama",
+    "qdrant",
+    "scaffolder"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prestart": "npm run build",
+    "start": "node bin/create-shask.js",
+    "test": "vitest run",
+    "check:docs": "node scripts/check-release-docs.mjs",
+    "prepack": "npm run build && npm run check:docs",
+    "preversion": "npm test && npm run build",
+    "version": "npm run check:docs && git add README.md CHANGELOG.md"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

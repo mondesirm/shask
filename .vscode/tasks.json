@@ -1,145 +1,17 @@
 {
-  // See https://go.microsoft.com/fwlink/?LinkId=733558
   "version": "2.0.0",
   "tasks": [
     {
       "type": "shell",
-      "label": "Start Project",
-      "command": "docker compose -f n8n/compose.yml --profile gpu-nvidia up -d",
+      "label": "Test",
+      "command": "npm test",
       "problemMatcher": []
     },
     {
       "type": "shell",
-      "label": "Stop Project",
-      "command": "docker compose -f n8n/compose.yml --profile gpu-nvidia down",
+      "label": "Scaffolder help",
+      "command": "npm start -- --help",
       "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Start Project (CPU)",
-      "command": "docker compose -f n8n/compose.yml --profile cpu up -d",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Stop Project (CPU)",
-      "command": "docker compose -f n8n/compose.yml --profile cpu down",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Start Project (AMD)",
-      "command": "docker compose -f n8n/compose.yml --profile gpu-amd up -d",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Stop Project (AMD)",
-      "command": "docker compose -f n8n/compose.yml --profile gpu-amd down",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Start Project (Mac)",
-      "command": "docker compose -f n8n/compose.yml up -d",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Stop Project (Mac)",
-      "command": "docker compose -f n8n/compose.yml down",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Generate Secrets",
-      "command": "./scripts/gen-secrets.sh",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Check Versions",
-      "command": "curl -fsSL https://get.n8n.io | sh -s -- --version",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Bump Versions",
-      "command": "curl -fsSL https://get.n8n.io | sh -s -- --upgrade",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Validate Compose",
-      "command": "docker compose --project-directory n8n -f n8n/compose.yml --profile cpu config >/dev/null && echo OK",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Dump Database",
-      "command": "mkdir -p n8n/dumps; docker compose -f n8n/compose.yml exec -T postgres pg_dumpall -U ${input:POSTGRES_USER} > n8n/dumps/${input:timestamp}.sql || rm -f n8n/dumps/${input:timestamp}.sql",
-      "problemMatcher": []
-    },
-    {
-      "type": "shell",
-      "label": "Restore Database",
-      "command": "docker compose -f n8n/compose.yml exec -T postgres psql -U ${input:POSTGRES_USER} -d ${input:POSTGRES_DB} < ${input:backup}",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "POSTGRES_USER",
-      "type": "promptString",
-      "description": "Enter the PostgreSQL username",
-      "default": "n8n"
-    },
-    {
-      "id": "POSTGRES_DB",
-      "type": "promptString",
-      "description": "Enter the PostgreSQL database name",
-      "default": "n8n"
-    },
-    {
-      "id": "timestamp",
-      "type": "command",
-      "command": "extension.commandvariable.dateTime",
-      "args": {
-        "options": {
-          "year": "numeric",
-          "month": "2-digit",
-          "day": "2-digit",
-          "hour12": false,
-          "hour": "2-digit",
-          "minute": "2-digit",
-          "second": "2-digit"
-        },
-        "template": "${year}-${month}-${day}T${hour}-${minute}-${second}"
-      }
-    },
-    {
-      "id": "backup",
-      "type": "command",
-      "command": "extension.commandvariable.file.pickFile",
-      "args": {
-        "display": "transform",
-        "description": "Select a backup file to restore",
-        "include": "n8n/dumps/*.sql",
-        "labelTransform": { "text": "${fileBasename}" },
-        "valueTransform": { "text": "${relativeFile}" }
-      }
     }
   ]
 }

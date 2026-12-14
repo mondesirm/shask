@@ -1,0 +1,229 @@
+import { readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+import { parseArgs } from '../src/args.js'
+import { generateProject } from '../src/generate.js'
+import { collectOptions, ScaffoldCancelled } from '../src/prompts.js'
+import { emptyProbe, ready, sample, silentIo, tempDir } from './helpers.js'
+
+describe('parseArgs', () => {
+  it('parses repeated harnesses, negated booleans, and an empty model list', () => {
+    const flags = parseArgs([
+      '--harness',
+      'n8n,hermes',
+      '--harness',
+      'nod',
+      '--no-ollama',
+      '--no-rag',
+      '--models',
+      '',
+      '--providers',
+      '',
+      'my-app',
+    ])
+    expect(flags.harness).toEqual(['n8n', 'hermes', 'nod'])
+    expect(flags.ollama).toBe(false)
+    expect(flags.rag).toBe(false)
+    expect(flags.models).toEqual([])
+    expect(flags.providers).toEqual([])
+    expect(flags.positional).toBe('my-app')
+  })
+
+  it('rejects an unknown flag', () => {
+    expect(() => parseArgs(['--nope'])).toThrow(/nope/)
+  })
+})
+
+describe('collectOptions', () => {
+  it('uses defaults for --yes without prompting', async () => {
+    const cwd = tempDir()
+    const options = await collectOptions({
+      flags: parseArgs(['--yes', '--no-git', '--name', 'demo', '--dir', 'demo']),
+      io: silentIo(),
+      cwd,
+      isTTY: false,
+      prereqs: ready,
+      probe: emptyProbe(),
+      isPortFree: async () => true,
+    })
+    expect(options).toMatchObject({
+      name: 'demo',
+      harnesses: ['n8n'],
+      ollama: true,
+      models: ['llama3.2:3b'],
+      gpu: 'cpu',
+      rag: true,
+      embedding: 'nomic-embed-text',
+      webui: false,
+      namedVolumes: true,
+      git: false,
+      install: false,
+      start: false,
+    })
+    expect(options.directory).toBe(join(cwd, 'demo'))
+  })
+
+  it('rejects more than three chat models', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs([
+          '--yes',
+          '--models',
+          'llama3.2:3b,llama3.1:8b,qwen3:8b,gemma3:4b',
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+        ]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/at most 3/)
+  })
+
+  it('rejects a busy default port when prompts are off', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs(['--yes', '--name', 'demo', '--dir', 'demo']),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async (port) => port !== 5678,
+      }),
+    ).rejects.toThrow(/5678/)
+  })
+
+  it('cancels before writing when the first prompt is cancelled', async () => {
+    const token = Symbol('cancel')
+    const io = silentIo()
+    let cancelled = false
+    io.text = async () => token
+    io.isCancel = (value) => value === token
+    io.cancel = () => {
+      cancelled = true
+    }
+    await expect(
+      collectOptions({
+        flags: parseArgs([]),
+        io,
+        cwd: tempDir(),
+        isTTY: true,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toBeInstanceOf(ScaffoldCancelled)
+    expect(cancelled).toBe(true)
+  })
+
+  it('requires flags when there is no terminal and no --yes', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs([]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/--yes/)
+  })
+})
+
+describe('generateProject', () => {
+  it('writes a stack, keeps provider keys out of the example, and pairs sandbox secrets', () => {
+    const directory = tempDir()
+    const secret = 'a'.repeat(64)
+    const options = sample({
+      directory,
+      harnesses: ['n8n', 'hermes'],
+      providers: ['openai'],
+      providerKeys: { OPENAI_API_KEY: 'test-key-value' },
+      webui: true,
+      gpu: 'nvidia',
+    })
+    generateProject(options, '0.1.0', () => secret)
+
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    expect(compose).toContain('n8n:')
+    expect(compose).toContain('hermes:')
+    expect(compose).toContain('qdrant:')
+    expect(compose).toContain('open-webui:')
+    expect(compose).toContain('driver: nvidia')
+    expect(compose).toContain('profiles: ["gpu-amd"]')
+    expect(compose).not.toContain('nod:')
+
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    const example = readFileSync(join(directory, '.env.example'), 'utf8')
+    expect(env).toContain(`OPENAI_API_KEY=test-key-value`)
+    expect(example).toContain('OPENAI_API_KEY=')
+    expect(example).not.toContain('test-key-value')
+    expect(env).toContain(secret)
+    expect(example).not.toContain(secret)
+    expect(example).toContain('N8N_ENCRYPTION_KEY=super-secret-key')
+
+    const sandboxKey = env.match(/^SANDBOX_API_KEYS=(.+)$/m)?.[1]
+    expect(sandboxKey).toBe(secret)
+    expect(env).toContain(`N8N_SANDBOX_SERVICE_API_KEY=${sandboxKey}`)
+    expect(statSync(join(directory, '.env')).mode & 0o777).toBe(0o600)
+    expect(readFileSync(join(directory, 'n8n', 'shared', 'workflows', 'srOnR8PAY3u4RSwb.json'), 'utf8')).toContain(
+      'Demo workflow',
+    )
+    const config = JSON.parse(readFileSync(join(directory, 'shask.json'), 'utf8')) as { providers: string[] }
+    expect(JSON.stringify(config)).not.toContain('test-key-value')
+    expect(config.providers).toEqual(['openai'])
+  })
+
+  it('omits unselected services from the compose file and the project readme', () => {
+    const directory = tempDir()
+    generateProject(
+      sample({
+        directory,
+        harnesses: ['hermes'],
+        ollama: false,
+        models: [],
+        rag: false,
+        embedding: null,
+      }),
+      '0.1.0',
+      () => 'b'.repeat(64),
+    )
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    const readme = readFileSync(join(directory, 'README.md'), 'utf8')
+    expect(compose).toContain('hermes:')
+    expect(compose).not.toContain('n8n:')
+    expect(compose).not.toContain('qdrant:')
+    expect(compose).not.toContain('ollama-cpu:')
+    expect(readme).toContain('Hermes')
+    expect(readme).not.toContain('5678')
+    expect(readme).not.toContain('## n8n')
+  })
+
+  it('uses bind mounts when named volumes are off and allows zero chat models', () => {
+    const directory = tempDir()
+    generateProject(
+      sample({
+        directory,
+        namedVolumes: false,
+        models: [],
+        embedding: null,
+      }),
+      '0.1.0',
+      () => 'c'.repeat(64),
+    )
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    expect(compose).toContain('./data/ollama:/root/.ollama')
+    expect(compose).toContain('./data/postgres:/var/lib/postgresql/data')
+    expect(compose).not.toContain('\n  ollama-data:')
+    expect(env).toMatch(/^OLLAMA_PULL_MODELS=\s*$/m)
+  })
+})
