@@ -1,115 +1,35 @@
-# Self-hosted AI Starter Kit - Vision & Contribution Guidelines
+# Contributing
 
-Awesome that you're interested in contributing to the Self-hosted AI Starter
-Kit! These specific guidelines are in addition to the general [n8n
-contribution
-guidelines](https://github.com/n8n-io/n8n/blob/master/CONTRIBUTING.md).
+## Version checklist
 
-## Vision Statement
+Every version bump updates the docs in the same change as `package.json`:
 
-The Self-hosted AI Starter Kit is designed to be **the fastest path from zero
-to working AI workflows** for developers and organizations who want to
-experiment with local, private AI solutions. It provides a curated,
-pre-configured foundation that "just works" out of the box, enabling users to
-focus on building AI workflows rather than wrestling with infrastructure
-setup.
+1. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` for the version you are about to release. Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Leave older sections in place.
+2. Update `README.md` so it describes only what that version does. It must contain `Version x.y.z`, the `## Usage`, `## Options`, `## Prerequisites`, and `## Changelog` headings, and a link to `CHANGELOG.md`.
+3. Run `npm run check:docs`. It fails if `README.md` or `CHANGELOG.md` does not mention the version in `package.json`. CI runs the same check.
 
-## Core Principles
+Do the README and changelog edits before `npm version`, using the version you are about to pass. `npm version` rewrites `package.json`, then the `version` script runs `check:docs` and stages `README.md` and `CHANGELOG.md` into the release commit.
 
-### 1. Simplicity Over Completeness
+## Release
 
-The starter kit should prioritize ease of use and quick setup over
-comprehensive feature coverage. It's better to do fewer things well than to
-attempt to solve every possible use case.
+This package is published from GitHub Actions when a `vX.Y.Z` tag is pushed. Do not run `npm publish` from a laptop.
 
-### 2. Learning-Focused, Not Production-Ready
+The repository secret `NPM_TOKEN` must be an automation token with permission to publish `create-shask`. The workflow requests npm provenance (`id-token: write`) and passes `--access public`.
 
-This is explicitly a **learning and experimentation platform**. Users should
-be able to go from `git clone` to working AI workflows in minutes, not hours.
-Production-grade concerns like high availability, advanced security, and
-scalability are intentionally out of scope.
+```bash
+npm test
+npm run check:docs
+npm version 0.2.0
+git push origin main
+git push origin v0.2.0
+```
 
-### 3. Opinionated but Extensible
+`npm version` runs the test suite (`preversion`) and the docs check (`version`). If the docs check fails, fix `CHANGELOG.md` and `README.md` and run it again. Pushing the tag is what publishes.
 
-We make opinionated choices about the core stack (n8n + Ollama + Qdrant +
-PostgreSQL) to reduce decision paralysis, while providing clear paths for
-users to extend and customize as they learn.
+## Tests
 
-### 4. Privacy-First Local Development
+Prompt collection and file generation are separate. `collectOptions` returns a plain options object. `generateProject` writes files from that object and does not prompt. Add tests against those two functions rather than against a terminal.
 
-Everything should work completely offline and locally by default. External
-dependencies should be minimal and optional.
-
-## What Belongs in the Starter Kit
-
-### Core Components
-
-- **n8n**: The workflow automation platform
-- **Ollama**: Local LLM inference
-- **Qdrant**: Vector database for embeddings
-- **PostgreSQL**: Persistent data storage
-- **Basic networking**: Simple Docker networking to connect components
-
-### Essential Configuration
-
-This includes:
-- Pre-configured environment variables with sensible defaults under `n8n/.env.example`
-- Basic Docker Compose profiles for different hardware (CPU, GPU-Nvidia, GPU-AMD) in `n8n/compose.yml`
-- `scripts/gen-secrets.sh` for unique local secrets (keeps the demo encryption key by default)
-- Minimal volume mounts for data persistence (`n8n/shared/`)
-- Sample workflow demonstrating the core capabilities
-
-### Getting Started Materials
-
-This includes:
-- Clear installation instructions for different platforms
-- A demo workflow showcasing AI capabilities
-- Basic documentation for accessing local files
-- Links to relevant n8n documentation and templates
-
-## What Doesn't Belong in the Starter Kit
-
-### Production Infrastructure
-
-Including:
-- Reverse proxies
-- SSL/TLS termination
-- Load balancers
-- Advanced monitoring and logging
-- Backup and recovery systems
-- Container orchestration beyond basic Docker Compose
-
-### Advanced Networking
-
-Including:
-- Custom network configurations
-- VPN integrations
-- Multiple environment setups
-- Advanced security hardening
-
-### Alternative Technology Stacks
-
-Including:
-- Different vector databases
-- Alternative workflow platforms
-- Multiple LLM backends beyond Ollama
-- Different databases for the core setup
-
-### Enterprise Features
-
-Including:
-- Authentication systems
-- Multi-tenancy
-- Advanced access controls
-- Compliance tooling
-
-## PR specific requirements
-
-- Small PRs Only:
-  - Focus on a single feature or fix per PR.
-- Typo-Only PRs:
-  - Typos are not sufficient justification for a PR and will be rejected.
-
-
-Remember: **It's better to be an excellent starting point than a mediocre
-everything-solution.**
+```bash
+npm test
+```

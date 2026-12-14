@@ -1,5 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.tgz
 .env
 n8n/.env
-n8n/dumps/
 **/.env
 *.tmp
+.nod-src/

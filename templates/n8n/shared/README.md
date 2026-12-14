@@ -9,4 +9,5 @@ This directory is mounted into the n8n container at `/data/shared`.
 | *(your files)* | Drop PDFs and other inputs here for filesystem nodes |
 
 Demo credentials are encrypted with `N8N_ENCRYPTION_KEY=super-secret-key`.
-See the root README and `scripts/gen-secrets.sh` before rotating that key.
+`scripts/gen-secrets.sh` keeps that key unless you pass `--rotate-encryption-key`.
+Rotating it means recreating the Ollama and Qdrant credentials in the n8n UI.
