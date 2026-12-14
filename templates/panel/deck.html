@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shask deck</title>
+    <style>
+      :root {
+        --ink: #07080c;
+        --chassis: #10131a;
+        --face: #141821;
+        --brass: #e4c27a;
+        --text: #e8eef8;
+        --muted: #9aa3b8;
+        --beam: 0deg;
+        color-scheme: dark;
+      }
+
+      @property --beam {
+        syntax: '<angle>';
+        inherits: false;
+        initial-value: 0deg;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body { margin: 0; min-height: 100%; }
+
+      body {
+        font-family: "Iowan Old Style", Palatino, "Palatino Linotype", "Times New Roman", serif;
+        color: var(--text);
+        background: var(--ink);
+      }
+
+      .void {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .orb {
+        position: absolute;
+        width: 46vw;
+        height: 46vw;
+        border-radius: 50%;
+        filter: blur(40px);
+        opacity: 0.55;
+      }
+
+      .orb-a {
+        top: -12vw;
+        left: -8vw;
+        background: radial-gradient(circle, rgba(80, 220, 255, 0.55), transparent 68%);
+        animation: drift 18s ease-in-out infinite;
+      }
+
+      .orb-b {
+        right: -10vw;
+        bottom: -16vw;
+        background: radial-gradient(circle, rgba(255, 176, 72, 0.42), transparent 70%);
+        animation: drift 22s ease-in-out infinite reverse;
+      }
+
+      .grid {
+        position: absolute;
+        inset: -48px;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(circle at 50% 40%, #000 20%, transparent 72%);
+        animation: grid-pan 28s linear infinite;
+      }
+
+      .scan {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          to bottom,
+          transparent 0 3px,
+          rgba(0, 0, 0, 0.28) 3px 4px
+        );
+        opacity: 0.18;
+        mix-blend-mode: multiply;
+      }
+
+      .chassis {
+        position: relative;
+        z-index: 1;
+        width: min(1120px, calc(100% - 28px));
+        margin: 28px auto 40px;
+        padding: 22px 22px 16px;
+        border-radius: 28px;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 22%),
+          var(--chassis);
+        border: 1px solid rgba(228, 194, 122, 0.38);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.06),
+          0 30px 80px rgba(0, 0, 0, 0.45);
+      }
+
+      .screw {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #f3e2bc, #8a6a32 55%, #3a2c12);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+      }
+
+      .screw.nw { top: 12px; left: 12px; }
+      .screw.ne { top: 12px; right: 12px; }
+      .screw.sw { bottom: 12px; left: 12px; }
+      .screw.se { bottom: 12px; right: 12px; }
+
+      .hud {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 18px;
+        align-items: end;
+        padding: 8px 8px 18px;
+      }
+
+      .kicker {
+        margin: 0;
+        font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      h1 {
+        margin: 6px 0 0;
+        font-weight: 560;
+        font-size: clamp(32px, 4vw, 48px);
+        letter-spacing: -0.03em;
+      }
+
+      .meter { min-width: 140px; text-align: right; }
+
+      .meter-count {
+        display: block;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 42px;
+        line-height: 0.9;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meter-label {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .meter-bar {
+        margin-top: 8px;
+        height: 6px;
+        border-radius: 99px;
+        background: #232833;
+        overflow: hidden;
+      }
+
+      .meter-bar span {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #1ed98a, #d8ffe9);
+        transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .clock {
+        margin: 0;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        padding-bottom: 4px;
+      }
+
+      .banner {
+        margin: 0 8px 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(255, 176, 72, 0.12);
+        color: #ffd7a1;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+
+      .bays {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+        gap: 14px;
+      }
+
+      .bay {
+        position: relative;
+        border-radius: 22px;
+        padding: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      .bay[data-posture='online'] { --edge: #7dffc6; }
+      .bay[data-posture='waking'] { --edge: #ffc14d; }
+      .bay[data-posture='halted'] { --edge: #ff6b5a; }
+      .bay[data-posture='cold'] { --edge: #8b93a7; }
+
+      .bay[data-posture='online']::before,
+      .bay[data-posture='waking']::before {
+        content: "";
+        position: absolute;
+        inset: -45%;
+        background: conic-gradient(from var(--beam), transparent 0 68%, var(--edge) 80%, transparent 90%);
+        animation: beam 5.5s linear infinite;
+      }
+
+      .bay-face {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        border-radius: 21px;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 30%),
+          var(--face);
+        padding: 16px 16px 14px;
+      }
+
+      .bay-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .lamp {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #2a303c;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+
+      .bay[data-posture='online'] .lamp {
+        background: radial-gradient(circle at 35% 35%, #f3fff8, #1ed98a 46%, #067848);
+        box-shadow: 0 0 12px #1ed98a;
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+
+      .bay[data-posture='waking'] .lamp {
+        background: radial-gradient(circle at 35% 35%, #fff6e4, #ffc14d 48%, #8a5a10);
+        box-shadow: 0 0 12px #ffc14d;
+        animation: pulse 1.1s ease-in-out infinite;
+      }
+
+      .bay[data-posture='halted'] .lamp {
+        background: radial-gradient(circle at 35% 35%, #ffe8e4, #ff6b5a 48%, #7a241c);
+        box-shadow: 0 0 10px rgba(255, 107, 90, 0.7);
+      }
+
+      .mark {
+        margin: 14px 0 0;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        color: var(--brass);
+      }
+
+      .bay h2 {
+        margin: 4px 0 0;
+        font-size: 28px;
+        font-weight: 560;
+        letter-spacing: -0.03em;
+      }
+
+      .role { margin: 2px 0 0; color: var(--muted); }
+
+      .status {
+        display: inline-block;
+        margin-top: 12px;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 13px;
+        letter-spacing: 0.2em;
+      }
+
+      .status.swap { animation: swap 280ms ease; }
+
+      .bay[data-posture='online'] .status { color: #8dffc8; }
+      .bay[data-posture='waking'] .status { color: #ffd27a; }
+      .bay[data-posture='halted'] .status { color: #ffb0a4; }
+      .bay[data-posture='cold'] .status { color: #c5cedf; }
+
+      .readout {
+        margin: 8px 0 0;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .open {
+        display: inline-block;
+        margin-top: 8px;
+        color: var(--text);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(228, 194, 122, 0.7);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .keys {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      .key {
+        flex: 1;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 6px 10px;
+        cursor: pointer;
+        color: #e8edf7;
+        background: linear-gradient(180deg, #2c3344, #171b26);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          0 2px 0 #090b10,
+          0 8px 16px rgba(0, 0, 0, 0.28);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .key.start { color: #bfffdc; }
+      .key.stop { color: #ffc2b8; }
+      .key.restart { color: #d5e4ff; }
+
+      .key:hover { transform: translateY(-1px); }
+      .key:active {
+        transform: translateY(2px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 #090b10;
+      }
+
+      .key:focus-visible {
+        outline: 2px solid var(--brass);
+        outline-offset: 2px;
+      }
+
+      .bay.busy .key { opacity: 0.55; pointer-events: none; }
+
+      .ticker {
+        margin: 16px 8px 4px;
+        min-height: 1.2em;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .toasts {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 3;
+        display: grid;
+        gap: 8px;
+      }
+
+      .toast {
+        max-width: 320px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #1a120e;
+        color: #ffd7cc;
+        border: 1px solid rgba(255, 140, 110, 0.45);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        animation: toast-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      @keyframes drift {
+        50% { transform: translate3d(8%, -6%, 0) scale(1.08); }
+      }
+
+      @keyframes grid-pan {
+        to { background-position: 48px 48px; }
+      }
+
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      @keyframes beam {
+        to { --beam: 360deg; }
+      }
+
+      @keyframes pulse {
+        50% { box-shadow: 0 0 18px var(--edge); }
+      }
+
+      @keyframes swap {
+        from { opacity: 0; filter: blur(6px); transform: translateY(6px); }
+        to { opacity: 1; filter: none; transform: none; }
+      }
+
+      @keyframes toast-in {
+        from { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(4px); }
+        to { opacity: 1; transform: none; filter: none; }
+      }
+
+      @media (max-width: 720px) {
+        .hud { grid-template-columns: 1fr auto; }
+        .clock { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .orb, .grid, .lamp, .bay, .bay::before, .status.swap, .toast, .meter-bar span, .key {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="void" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="grid"></div>
+      <div class="scan"></div>
+    </div>
+    <main class="chassis">
+      <span class="screw nw" aria-hidden="true"></span>
+      <span class="screw ne" aria-hidden="true"></span>
+      <span class="screw sw" aria-hidden="true"></span>
+      <span class="screw se" aria-hidden="true"></span>
+      <header class="hud">
+        <div>
+          <p class="kicker">Shask deck</p>
+          <h1 id="project">Linking</h1>
+        </div>
+        <div class="meter">
+          <span class="meter-count" id="online">0</span>
+          <span class="meter-label">online</span>
+          <div class="meter-bar" aria-hidden="true"><span id="meter-fill"></span></div>
+        </div>
+        <p class="clock" id="clock">--:--:--</p>
+      </header>
+      <p class="banner" id="banner" hidden></p>
+      <section class="bays" id="bays" aria-live="polite"></section>
+      <p class="ticker" id="ticker">Awaiting orders.</p>
+    </main>
+    <div class="toasts" id="toasts"></div>
+    <script>
+      const marks = { n8n: 'N8', nod: 'ND', hermes: 'HR', ollama: 'OL', qdrant: 'QD', webui: 'UI' }
+      const words = { online: 'ONLINE', waking: 'WAKING', halted: 'HALTED', cold: 'COLD' }
+      const bays = new Map()
+
+      function posture(service) {
+        const running = service.containers.filter((item) => item.state === 'running').length
+        if (service.probe === 'up') return 'online'
+        if (service.containers.length === 0) return 'cold'
+        if (running === 0) return 'halted'
+        return 'waking'
+      }
+
+      function containerLine(containers) {
+        if (!containers.length) return 'no containers yet'
+        const running = containers.filter((item) => item.state === 'running').length
+        const healthy = containers.filter((item) => item.health === 'healthy').length
+        return running + '/' + containers.length + ' running · ' + healthy + ' healthy'
+      }
+
+      function toast(text) {
+        const el = document.createElement('div')
+        el.className = 'toast'
+        el.textContent = text
+        document.getElementById('toasts').append(el)
+        setTimeout(() => el.remove(), 3400)
+      }
+
+      function ticker(text) {
+        document.getElementById('ticker').textContent = text
+      }
+
+      function createBay(service, index) {
+        const el = document.createElement('article')
+        el.className = 'bay'
+        el.style.animationDelay = index * 70 + 'ms'
+        el.innerHTML =
+          '<div class="bay-face">' +
+          '<div class="bay-top"><span class="bay-index"></span><span class="lamp" aria-hidden="true"></span></div>' +
+          '<p class="mark"></p><h2></h2><p class="role"></p>' +
+          '<div class="status"></div><p class="readout"></p>' +
+          '<a class="open" target="_blank" rel="noreferrer"></a>' +
+          '<div class="keys">' +
+          '<button class="key start" type="button">Start</button>' +
+          '<button class="key stop" type="button">Stop</button>' +
+          '<button class="key restart" type="button">Restart</button>' +
+          '</div></div>'
+        const bay = { el, busy: false, posture: '' }
+        el.querySelector('.start').addEventListener('click', () => act(service.id, 'start'))
+        el.querySelector('.stop').addEventListener('click', () => act(service.id, 'stop'))
+        el.querySelector('.restart').addEventListener('click', () => act(service.id, 'restart'))
+        return bay
+      }
+
+      function updateBay(bay, service, index) {
+        const next = posture(service)
+        bay.el.dataset.posture = next
+        bay.el.querySelector('.bay-index').textContent = 'Bay ' + String(index + 1).padStart(2, '0')
+        bay.el.querySelector('.mark').textContent = marks[service.id] || 'SV'
+        bay.el.querySelector('h2').textContent = service.label
+        bay.el.querySelector('.role').textContent = service.role
+        const status = bay.el.querySelector('.status')
+        const word = words[next]
+        if (bay.posture && bay.posture !== next) {
+          status.classList.remove('swap')
+          void status.offsetWidth
+          status.classList.add('swap')
+        }
+        bay.posture = next
+        status.textContent = word
+        bay.el.querySelector('.readout').textContent = containerLine(service.containers)
+        const link = bay.el.querySelector('.open')
+        link.href = service.publicUrl
+        link.textContent = service.publicUrl
+      }
+
+      function render(state) {
+        document.getElementById('project').textContent = state.project || 'shask'
+        const online = state.services.filter((service) => posture(service) === 'online').length
+        const count = document.getElementById('online')
+        if (count.textContent !== String(online)) {
+          count.textContent = String(online)
+          count.classList.remove('swap')
+        }
+        const total = state.services.length || 1
+        document.getElementById('meter-fill').style.width = Math.round((online / total) * 100) + '%'
+        const root = document.getElementById('bays')
+        const seen = new Set()
+        state.services.forEach((service, index) => {
+          seen.add(service.id)
+          let bay = bays.get(service.id)
+          if (!bay) {
+            bay = createBay(service, index)
+            bays.set(service.id, bay)
+            root.append(bay.el)
+          }
+          updateBay(bay, service, index)
+        })
+        for (const [id, bay] of bays) {
+          if (!seen.has(id)) {
+            bay.el.remove()
+            bays.delete(id)
+          }
+        }
+        const banner = document.getElementById('banner')
+        if (state.docker !== 'ok') {
+          banner.hidden = false
+          banner.textContent = state.dockerError || 'Docker socket is dark. Health still runs. Start and stop will not.'
+        } else banner.hidden = true
+      }
+
+      async function refresh() {
+        try {
+          const response = await fetch('/api/state', { cache: 'no-store' })
+          if (!response.ok) throw new Error('state ' + response.status)
+          render(await response.json())
+        } catch (error) {
+          ticker('State link lost')
+        }
+      }
+
+      async function act(id, action) {
+        const bay = bays.get(id)
+        if (!bay || bay.busy) return
+        bay.busy = true
+        bay.el.classList.add('busy')
+        ticker(action + ' ' + id)
+        try {
+          const response = await fetch('/api/services/' + id + '/' + action, {
+            method: 'POST',
+            headers: { 'x-shask-deck': '1' },
+          })
+          const body = await response.json().catch(() => ({}))
+          if (!response.ok) toast(body.error || action + ' failed')
+          else {
+            const failed = (body.results || []).filter((item) => !item.ok)
+            if (failed.length) toast(failed.map((item) => item.service + ': ' + (item.error || 'failed')).join(' · '))
+            else ticker(action + ' ' + id + ' accepted')
+          }
+        } catch (error) {
+          toast(String(error.message || error))
+        } finally {
+          bay.busy = false
+          bay.el.classList.remove('busy')
+          refresh()
+        }
+      }
+
+      function tick() {
+        document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour12: false })
+      }
+
+      tick()
+      setInterval(tick, 1000)
+      refresh()
+      setInterval(refresh, 2000)
+    </script>
+  </body>
+</html>

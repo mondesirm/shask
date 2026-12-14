@@ -30,15 +30,17 @@ jobs:
       - name: Compose config of a generated project
         run: |
           node bin/create-shask.js /tmp/shask-ci --yes --no-git --no-setup --no-start \
-            --harness n8n,hermes,nod --webui --providers openai --name ci-stack --force
+            --harness n8n,hermes,nod --webui --panel --providers openai --name ci-stack --force
           docker compose --project-directory /tmp/shask-ci config --quiet
+          docker compose --project-directory /tmp/shask-ci config | grep -q 'panel:'
           docker compose --project-directory /tmp/shask-ci \
-            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile nod \
+            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile panel --profile nod \
             config | grep -q 'nod-browser'
 
+  # Nod image builds stay out of this job. They clone n8n-io/nod and build three images.
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -50,12 +52,12 @@ jobs:
       - name: Install and build
         run: npm ci && npm run build
 
-      - name: Generate Hermes and Qdrant, set Hermes up, and start the stack
+      - name: Generate Hermes, Qdrant, and the deck, then start
         run: |
           node bin/create-shask.js /tmp/shask-smoke --yes --no-git --no-install \
-            --harness hermes --no-ollama --rag --no-webui --name smoke --force --start
+            --harness hermes --no-ollama --rag --no-webui --panel --name smoke --force --start
 
-      - name: Probe Hermes /health and Qdrant /collections
+      - name: Probe Hermes, Qdrant, and the deck
         run: |
           for _ in $(seq 1 36); do
             if sh /tmp/shask-smoke/scripts/check-endpoints.sh; then
@@ -66,6 +68,41 @@ jobs:
           docker compose --project-directory /tmp/shask-smoke logs
           exit 1
 
+      - name: Stop, start, and restart Qdrant from the deck
+        run: |
+          set -eu
+          deck() {
+            curl -sf -H 'x-shask-deck: 1' -X POST "http://127.0.0.1:8787/api/services/qdrant/$1"
+          }
+          deck stop
+          node --input-type=module -e '
+            for (let i = 0; i < 20; i++) {
+              const state = await (await fetch("http://127.0.0.1:8787/api/state")).json()
+              const qdrant = state.services.find((service) => service.id === "qdrant")
+              const running = qdrant?.containers.some((item) => item.state === "running")
+              if (qdrant && !running && qdrant.probe !== "up") process.exit(0)
+              await new Promise((resolve) => setTimeout(resolve, 1000))
+            }
+            process.exit(1)
+          '
+          deck start
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:6333/collections >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:6333/collections >/dev/null
+          deck restart
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:6333/collections >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --project-directory /tmp/shask-smoke logs qdrant panel
+          exit 1
+
       - name: Stop the smoke stack
         if: always()
-        run: docker compose --project-directory /tmp/shask-smoke --profile hermes --profile qdrant down -v
+        run: docker compose --project-directory /tmp/shask-smoke --profile hermes --profile qdrant --profile panel down -v

@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- Optional Shask deck (`--panel` / `--no-panel`, default off). The page shows health for the services you selected and can start, stop, and restart their containers.
+- That choice is written to `.env`, `.env.example`, and `shask.json`. Compose adds a `panel` service on the `panel` profile. The generated scripts and project README include the deck when it is on.
+- Every prompt choice has a flag, a `SHASK_*` environment default, and a one-letter alias when that letter is unambiguous. `--harness`, `--models`, and `--providers` can be repeated. `npm init shask --` forwards those flags; `npm create` and `npm innit` are the same npm command, and `npx init-shask` runs this program directly. `npm init shask -y` counts as `--yes`.
+- `--help` groups the flags and can use color. `--no-color` prints the same layout in plain text.
+- CI starts the deck with Hermes and Qdrant and calls stop, start, and restart. Nod image builds stay out of CI.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

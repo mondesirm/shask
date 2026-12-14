@@ -25,7 +25,24 @@ export function composeProfiles(options: ProjectOptions): string[] {
   if (options.ollama) profiles.push(gpuProfile(options.gpu))
   if (options.rag) profiles.push('qdrant')
   if (options.webui) profiles.push('webui')
+  if (options.panel) profiles.push('panel')
   return profiles
+}
+
+export const ALL_COMPOSE_PROFILES = [
+  'n8n',
+  'hermes',
+  'qdrant',
+  'webui',
+  'panel',
+  'cpu',
+  'gpu-nvidia',
+  'gpu-amd',
+  'nod',
+] as const
+
+export function downCommand(): string {
+  return `docker compose ${ALL_COMPOSE_PROFILES.map((profile) => `--profile ${profile}`).join(' ')} down`
 }
 
 /** Env key to the volume name or bind path Compose should mount. */
@@ -69,6 +86,7 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   chunks.push(`# Ollama: ${options.ollama ? options.gpu : 'off'}`)
   chunks.push(`# Qdrant: ${options.rag ? 'on' : 'off'}`)
   chunks.push(`# Open WebUI: ${options.webui ? 'on' : 'off'}`)
+  chunks.push(`# Deck: ${options.panel ? 'on' : 'off'}`)
   const profiles = composeProfiles(options)
   chunks.push(`# Profiles in COMPOSE_PROFILES: ${profiles.length > 0 ? profiles.join(', ') : 'none'}`)
   chunks.push(`name: \${COMPOSE_PROJECT_NAME:-${composeProjectName(options.name)}}`)
@@ -88,6 +106,7 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   if (options.harnesses.includes('hermes')) services.push(renderHermes(options).trimEnd())
   if (options.webui) services.push(renderWebui(options).trimEnd())
   if (options.harnesses.includes('nod')) services.push(renderNod(options).trimEnd())
+  if (options.panel) services.push(renderPanel(options).trimEnd())
 
   chunks.push('services:')
   chunks.push(services.join('\n\n'))
@@ -413,6 +432,39 @@ function renderNod(options: ProjectOptions): string {
       timeout: 6s
       retries: 10
       start_period: 60s`
+}
+
+function renderPanel(options: ProjectOptions): string {
+  const networks = options.harnesses.includes('nod') ? '    networks: [default, nod-outbound]\n' : ''
+  return `  panel:
+    image: \${PANEL_NODE_IMAGE:-node:22-bookworm-slim}
+    profiles: ["panel"]
+    restart: unless-stopped
+    working_dir: /stack
+    command: ["node", "panel/server.mjs"]
+    environment:
+      PANEL_HOST: "0.0.0.0"
+      PANEL_LISTEN_PORT: "8787"
+      STACK_ROOT: /stack
+      COMPOSE_PROJECT_NAME: \${COMPOSE_PROJECT_NAME:-${composeProjectName(options.name)}}
+      DOCKER_SOCKET: /var/run/docker.sock
+    ports:
+      - \${BIND_ADDRESS:-127.0.0.1}:\${PANEL_PORT:-8787}:8787
+    volumes:
+      - .:/stack:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+${networks}    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/api/state').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 8s`
 }
 
 export function gpuProfile(gpu: ProjectOptions['gpu']): string {

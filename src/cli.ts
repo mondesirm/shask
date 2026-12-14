@@ -1,5 +1,6 @@
 import { PACKAGE_NAME } from './catalog.js'
-import { helpText, parseArgs } from './args.js'
+import { helpText, helpUsesColor } from './help.js'
+import { parseArgs } from './args.js'
 import { generateProject } from './generate.js'
 import { packageVersion } from './paths.js'
 import { defaultFileProbe } from './probe.js'
@@ -27,15 +28,17 @@ export interface CliDeps {
 }
 
 export async function main(argv: string[], deps: CliDeps = {}): Promise<number> {
+  const env = deps.env ?? process.env
   let flags
   try {
-    flags = parseArgs(argv)
+    flags = parseArgs(argv, env)
   } catch (error) {
     console.error(error instanceof Error ? error.message : error)
     return 1
   }
   if (flags.help) {
-    console.log(helpText())
+    const tty = deps.isTTY ?? Boolean(process.stdout.isTTY)
+    console.log(helpText({ color: helpUsesColor({ colorFlag: flags.color, env, isTTY: tty }) }))
     return 0
   }
   if (flags.version) {
@@ -55,6 +58,7 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
       prereqs,
       probe: deps.probe ?? defaultFileProbe(),
       isPortFree: deps.isPortFree,
+      env,
     })
     const spin = io.spinner?.()
     spin?.start('Writing project files')

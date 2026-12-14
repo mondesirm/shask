@@ -47,6 +47,7 @@ describe('prompt choices are kept', () => {
       true,
       'qwen3-embedding:0.6b',
       true,
+      false,
       '127.0.0.1',
       false,
       false,
@@ -91,6 +92,9 @@ describe('prompt choices are kept', () => {
     expect(env).toContain('EMBEDDING_MODEL=qwen3-embedding:0.6b')
     expect(env).toContain('QDRANT_ENABLED=true')
     expect(env).toContain('OPEN_WEBUI_ENABLED=true')
+    expect(env).toContain('SHASK_PANEL=false')
+    expect(env).toContain('PANEL_ENABLED=false')
+    expect(env).not.toMatch(/^PANEL_PORT=/m)
     expect(env).toContain('NOD_PROFILE=nod')
     expect(env).toContain('N8N_POSTGRES_VOLUME=./data/postgres')
     expect(env).toContain('OPENAI_API_KEY=')
@@ -114,6 +118,7 @@ describe('prompt choices are kept', () => {
     expect(hermes).toContain('http://ollama:11434/v1')
     expect(hermes).not.toContain('OPENAI_API_KEY')
     expect(hermes).toContain('cors_origins')
+    expect(compose).not.toContain('profiles: ["panel"]')
   })
 
   it('records negative choices and a groq model when Ollama is off', async () => {
@@ -125,6 +130,7 @@ describe('prompt choices are kept', () => {
       false,
       true,
       ['groq'],
+      false,
       false,
       false,
       '127.0.0.1',
@@ -161,5 +167,63 @@ describe('prompt choices are kept', () => {
     expect(hermes).toContain('llama-3.3-70b-versatile')
     expect(compose).not.toContain('ollama-cpu:')
     expect(compose).not.toContain('qdrant:')
+    expect(env).toContain('SHASK_PANEL=false')
+  })
+
+  it('writes the deck when the panel prompt is accepted', async () => {
+    const cwd = tempDir()
+    const io = scripted([
+      'deck-app',
+      'deck-app',
+      ['hermes'],
+      false,
+      false,
+      true,
+      true,
+      '127.0.0.1',
+      false,
+      true,
+      'npm',
+      false,
+      false,
+      false,
+    ])
+    const options = await collectOptions({
+      flags: { help: false, version: false, yes: false, force: false, ports: {} },
+      io,
+      cwd,
+      isTTY: true,
+      prereqs: ready,
+      probe: emptyProbe(),
+      isPortFree: async () => true,
+    })
+    expect(io.remaining()).toBe(0)
+    expect(options.panel).toBe(true)
+    generateProject(options, '0.3.0', () => 'a'.repeat(64))
+    const directory = options.directory
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    const example = readFileSync(join(directory, '.env.example'), 'utf8')
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    const catalog = JSON.parse(readFileSync(join(directory, 'panel', 'services.json'), 'utf8')) as {
+      services: Array<{ id: string; compose: string[]; probe: { authEnv?: string } }>
+    }
+    const pkg = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
+    const readme = readFileSync(join(directory, 'README.md'), 'utf8')
+    expect(envKeys(env)).toEqual(envKeys(example))
+    expect(env).toContain('SHASK_PANEL=true')
+    expect(env).toContain('PANEL_ENABLED=true')
+    expect(env).toContain('PANEL_PORT=8787')
+    expect(env).toContain('COMPOSE_PROFILES=hermes,qdrant,panel')
+    expect(example).toContain('PANEL_PORT=8787')
+    expect(compose).toContain('profiles: ["panel"]')
+    expect(compose).toContain('panel/server.mjs')
+    expect(compose).not.toContain('nod-outbound')
+    expect(catalog.services.map((service) => service.id)).toEqual(['hermes', 'qdrant'])
+    expect(JSON.stringify(catalog)).not.toContain('a'.repeat(64))
+    expect(pkg.scripts.panel).toBe('node panel/server.mjs')
+    expect(readme).toContain('## Deck')
+    expect(readFileSync(join(directory, 'shask.json'), 'utf8')).toContain('"panel": true')
   })
 })

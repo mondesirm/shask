@@ -89,6 +89,7 @@ export interface CollectInput {
   probe: FileProbe
   isPortFree?: (port: number, host: string) => Promise<boolean>
   detectPm?: () => PackageManager
+  env?: NodeJS.ProcessEnv
 }
 
 function required<T>(value: T | undefined, message: string): T {
@@ -167,7 +168,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   }
 
   let harnesses = flags.harness
-  if (!harnesses) {
+  if (harnesses === undefined) {
     if (flags.yes) harnesses = ['n8n']
     else if (!canPrompt) needFlag('--harness')
     else {
@@ -239,7 +240,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   }
 
   let providers = flags.providers
-  if (!providers) {
+  if (providers === undefined) {
     if (flags.yes) providers = []
     else if (!canPrompt) needFlag('--providers')
     else {
@@ -266,7 +267,17 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   if (providerError) throw new Error(providerError)
 
   const providerKeys: Record<string, string> = {}
-  if (selectedProviders.length > 0 && canPrompt) {
+  const sourceEnv = input.env ?? {}
+  for (const provider of selectedProviders) {
+    const envName = providerEnv(provider)
+    const preset = envName ? sourceEnv[envName]?.trim() : undefined
+    if (envName && preset) providerKeys[envName] = preset
+  }
+  const missingKeys = selectedProviders.filter((provider) => {
+    const envName = providerEnv(provider)
+    return Boolean(envName && !providerKeys[envName])
+  })
+  if (missingKeys.length > 0 && canPrompt) {
     const enterNow = take(
       await io.confirm({
         message: 'Enter provider keys now? Otherwise leave placeholders and edit .env later.',
@@ -275,7 +286,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     )
     if (enterNow) {
       io.log.info('The terminal will show what you paste. Keys are written only to .env.')
-      for (const provider of selectedProviders) {
+      for (const provider of missingKeys) {
         const envName = providerEnv(provider)
         if (!envName) continue
         const value = take(
@@ -337,6 +348,20 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     throw new Error('Open WebUI requires Ollama.')
   }
 
+  let panel = flags.panel
+  if (panel === undefined) {
+    if (flags.yes) panel = false
+    else if (!canPrompt) needFlag('--panel or --no-panel')
+    else {
+      panel = take(
+        await io.confirm({
+          message: 'Add the Shask deck, a web panel for health plus start, stop, and restart?',
+          initialValue: false,
+        }),
+      )
+    }
+  }
+
   let bindAddress = flags.bind
   if (!bindAddress) {
     if (flags.yes) bindAddress = DEFAULT_BIND_ADDRESS
@@ -344,7 +369,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       bindAddress = take(
         await io.text({
-          message: 'Bind address for Ollama, Qdrant, Hermes, Nod, and Open WebUI',
+          message: 'Bind address for Ollama, Qdrant, Hermes, Nod, Open WebUI, and the deck',
           initialValue: DEFAULT_BIND_ADDRESS,
           defaultValue: DEFAULT_BIND_ADDRESS,
           validate: validateBindAddress,
@@ -364,6 +389,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     ['hermes', flags.ports.hermes],
     ['nod', flags.ports.nod],
     ['webui', flags.ports.webui],
+    ['panel', flags.ports.panel],
   ]
   for (const [name, value] of portFlags) {
     if (value === undefined) continue
@@ -375,7 +401,14 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   const selectedHarnesses = required(harnesses, 'Pick at least one harness')
   const useOllama = required(ollama, 'Choose whether to run Ollama')
   const useRag = required(rag, 'Choose whether to add Qdrant')
-  const active = activePorts({ harnesses: selectedHarnesses, ollama: useOllama, rag: useRag, webui })
+  const usePanel = required(panel, 'Choose whether to add the deck')
+  const active = activePorts({
+    harnesses: selectedHarnesses,
+    ollama: useOllama,
+    rag: useRag,
+    webui,
+    panel: usePanel,
+  })
   if (!anyPortFlag && canPrompt) {
     const customize = take(await io.confirm({ message: 'Customize host ports?', initialValue: false }))
     if (customize) {
@@ -482,6 +515,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     rag: useRag,
     embedding,
     webui,
+    panel: usePanel,
     bindAddress: selectedBind,
     ports,
     namedVolumes: required(namedVolumes, 'Choose how to persist data'),

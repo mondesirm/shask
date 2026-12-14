@@ -56,6 +56,8 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
   lines.push(line('OLLAMA_ENABLED', flag(options.ollama)))
   lines.push(line('QDRANT_ENABLED', flag(options.rag)))
   lines.push(line('OPEN_WEBUI_ENABLED', flag(options.webui)))
+  lines.push(line('SHASK_PANEL', flag(options.panel)))
+  lines.push(line('PANEL_ENABLED', flag(options.panel)))
 
   if (options.harnesses.includes('n8n')) {
     lines.push('')
@@ -162,6 +164,13 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push('# Open WebUI. Ollama is on the compose network. Hermes, when selected, is an OpenAI-compatible API.')
     lines.push(line('OPEN_WEBUI_TAG', VERSIONS.openWebui))
     lines.push(line('OPEN_WEBUI_PORT', String(options.ports.webui)))
+  }
+
+  if (options.panel) {
+    lines.push('')
+    lines.push('# Deck. The panel container mounts the Docker socket and only controls this Compose project.')
+    lines.push(line('PANEL_NODE_IMAGE', 'node:22-bookworm-slim'))
+    lines.push(line('PANEL_PORT', String(options.ports.panel)))
   }
 
   if (options.providers.length > 0) {

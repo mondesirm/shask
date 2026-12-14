@@ -28,6 +28,14 @@ describe('parseArgs', () => {
     expect(flags.models).toEqual([])
     expect(flags.providers).toEqual([])
     expect(flags.positional).toBe('my-app')
+    expect(flags.panel).toBeUndefined()
+  })
+
+  it('parses the deck flag and its port', () => {
+    const on = parseArgs(['--panel', '--port-panel', '9000'])
+    expect(on.panel).toBe(true)
+    expect(on.ports.panel).toBe('9000')
+    expect(parseArgs(['--no-panel']).panel).toBe(false)
   })
 
   it('rejects an unknown flag', () => {
@@ -56,12 +64,46 @@ describe('collectOptions', () => {
       rag: true,
       embedding: 'nomic-embed-text',
       webui: false,
+      panel: false,
       namedVolumes: true,
       git: false,
       install: false,
       start: false,
     })
     expect(options.directory).toBe(join(cwd, 'demo'))
+  })
+
+  it('requires an explicit deck choice when the terminal is not interactive', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs([
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+          '--harness',
+          'hermes',
+          '--no-ollama',
+          '--providers',
+          '',
+          '--no-rag',
+          '--bind',
+          '127.0.0.1',
+          '--volumes',
+          '--pm',
+          'npm',
+          '--no-git',
+          '--no-install',
+          '--no-start',
+        ]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/--panel/)
   })
 
   it('rejects more than three chat models', async () => {

@@ -275,6 +275,9 @@ export function renderCheckScript(options: ProjectOptions): string {
       `probe nod "http://127.0.0.1:\${NOD_PORT:-${options.ports.nod}}/api/health" "\${NOD_AUTH_TOKEN:-}"`,
     )
   }
+  if (options.panel) {
+    probes.push(`probe panel "http://127.0.0.1:\${PANEL_PORT:-${options.ports.panel}}/api/state"`)
+  }
   const body = probes.length > 0 ? probes.join('\n') : 'printf "No host endpoints were selected.\\n"'
   return `#!/bin/sh
 # Probe the host endpoints this project publishes. Prints status codes only.
