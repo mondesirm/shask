@@ -22,6 +22,7 @@ export function renderSummary(options: ProjectOptions): string {
   lines.push(`Qdrant: ${options.rag ? 'on' : 'off'}`)
   if (options.embedding) lines.push(`Embedding: ${options.embedding}`)
   lines.push(`Open WebUI: ${options.webui ? 'on' : 'off'}`)
+  lines.push(`Deck: ${options.panel ? 'on' : 'off'}`)
   lines.push(`Providers: ${options.providers.length > 0 ? options.providers.join(', ') : 'none'}`)
   lines.push(`Volumes: ${options.namedVolumes ? 'named Docker volumes' : 'bind mounts under ./data'}`)
   lines.push(`Package manager: ${options.packageManager}`)
@@ -48,11 +49,13 @@ export function renderNextSteps(options: ProjectOptions, notes: string[]): strin
     options.harnesses.includes('hermes') ||
     options.ollama ||
     options.rag ||
-    options.webui
+    options.webui ||
+    options.panel
   if (startsMain) lines.push(runScript(options.packageManager, 'up'))
   for (const endpoint of publishedPorts(options)) {
     if (endpoint.name === 'nod') continue
-    lines.push(`${endpoint.name}: ${endpoint.url}`)
+    const label = endpoint.name === 'panel' ? 'deck' : endpoint.name
+    lines.push(`${label}: ${endpoint.url}`)
   }
   if (options.harnesses.includes('nod')) {
     lines.push(`nod: http://127.0.0.1:${options.ports.nod}/api/health (Bearer NOD_AUTH_TOKEN)`)
@@ -84,7 +87,8 @@ export function upScript(options: ProjectOptions): string {
     options.harnesses[0] === 'nod' &&
     !options.ollama &&
     !options.rag &&
-    !options.webui
+    !options.webui &&
+    !options.panel
   if (onlyNod) return 'docker compose --profile nod up -d'
   return 'docker compose up -d'
 }
@@ -102,6 +106,7 @@ export function hasPublicServices(options: ProjectOptions): boolean {
     options.harnesses.includes('hermes') ||
     options.ollama ||
     options.rag ||
-    options.webui
+    options.webui ||
+    options.panel
   )
 }

@@ -30,6 +30,9 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.webui) {
     lines.push('- **Open WebUI** in front of Ollama.')
   }
+  if (options.panel) {
+    lines.push('- **Deck**, a web control panel for the services in this project.')
+  }
   lines.push('')
   lines.push('## Prerequisites')
   lines.push('')
@@ -60,7 +63,8 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     options.harnesses.includes('hermes') ||
     options.ollama ||
     options.rag ||
-    options.webui
+    options.webui ||
+    options.panel
   ) {
     lines.push(runScript(options.packageManager, 'up'))
   }
@@ -79,7 +83,8 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   lines.push('| --- | --- |')
   for (const endpoint of publishedPorts(options)) {
     const note = endpoint.name === 'nod' ? ' (after `npm run setup:nod`)' : ''
-    lines.push(`| ${endpoint.name} | ${endpoint.url}${note} |`)
+    const label = endpoint.name === 'panel' ? 'deck' : endpoint.name
+    lines.push(`| ${label} | ${endpoint.url}${note} |`)
   }
   lines.push('')
   lines.push(`Unauthenticated services bind to \`${options.bindAddress}\`. n8n, when selected, is published on all interfaces so the editor is reachable.`)
@@ -149,6 +154,19 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     for (const provider of options.providers) lines.push(`- ${provider}`)
     lines.push('')
     lines.push('Values belong in `.env` only. `.env.example` keeps the keys empty.')
+    lines.push('')
+  }
+
+  if (options.panel) {
+    lines.push('## Deck')
+    lines.push('')
+    lines.push(`Open the control panel at http://127.0.0.1:${options.ports.panel}.`)
+    lines.push('It shows health for the services selected in this project and can start, stop, and restart their containers.')
+    lines.push('The panel service mounts the Docker socket. It only talks to containers in this Compose project, and it binds to `BIND_ADDRESS`.')
+    lines.push(`\`${runScript(options.packageManager, 'up')}\` starts the deck with the other services in \`COMPOSE_PROFILES\`. \`${runScript(options.packageManager, 'panel')}\` runs the same server on the host.`)
+    if (options.harnesses.includes('nod')) {
+      lines.push('Nod still starts with `' + runScript(options.packageManager, 'up:nod') + '`. The deck can control it after those containers exist.')
+    }
     lines.push('')
   }
 

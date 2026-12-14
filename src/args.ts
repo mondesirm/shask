@@ -1,6 +1,9 @@
 import { parseArgs as nodeParseArgs } from 'node:util'
 
-import type { GpuMode, Harness, PackageManager } from './catalog.js'
+import type { GpuMode, PackageManager, PortName } from './catalog.js'
+import { CLI_OPTIONS, type CliOption } from './cli-spec.js'
+
+export { helpText } from './help.js'
 
 export interface Flags {
   help: boolean
@@ -18,14 +21,16 @@ export interface Flags {
   rag?: boolean
   embedding?: string
   webui?: boolean
+  panel?: boolean
   bind?: string
-  ports: Partial<Record<'n8n' | 'ollama' | 'qdrant' | 'hermes' | 'nod' | 'webui', string>>
+  ports: Partial<Record<'n8n' | 'ollama' | 'qdrant' | 'hermes' | 'nod' | 'webui' | 'panel', string>>
   namedVolumes?: boolean
   packageManager?: string
   git?: boolean
   install?: boolean
   start?: boolean
   setup?: boolean
+  color?: boolean
 }
 
 function splitList(value: string | string[] | undefined): string[] | undefined {
@@ -38,10 +43,6 @@ function asString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
-function asBool(value: unknown, fallback: boolean): boolean {
-  return typeof value === 'boolean' ? value : fallback
-}
-
 function asOptionalBool(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined
 }
@@ -52,43 +53,55 @@ function asStringList(value: unknown): string[] | undefined {
   return undefined
 }
 
-export function parseArgs(argv: string[]): Flags {
+/** Drop a leading terminator, and the `init shask` words if a wrapper left them on argv. */
+export function normalizeArgv(argv: string[]): string[] {
+  let args = argv
+  if ((args[0] === 'init' || args[0] === 'create' || args[0] === 'innit') && args[1] === 'shask') {
+    args = args.slice(2)
+  }
+  if (args[0] === '--') args = args.slice(1)
+  return args
+}
+
+export function parseBoolEnv(value: string | undefined, name: string): boolean | undefined {
+  if (value === undefined) return undefined
+  const text = value.trim().toLowerCase()
+  if (text === '') return undefined
+  if (text === '1' || text === 'true' || text === 'yes' || text === 'on') return true
+  if (text === '0' || text === 'false' || text === 'no' || text === 'off') return false
+  throw new Error(`Invalid ${name} value "${value}". Use true or false.`)
+}
+
+function envRaw(option: CliOption, env: NodeJS.ProcessEnv): string | undefined {
+  const primary = option.env ? env[option.env] : undefined
+  if (primary !== undefined && primary.trim() !== '') return primary
+  const extra = option.alsoEnv ? env[option.alsoEnv] : undefined
+  if (extra !== undefined && extra.trim() !== '') return extra
+  if (option.kind === 'list' && option.env && env[option.env] !== undefined) return env[option.env]
+  return undefined
+}
+
+function parserOptions(): NonNullable<Parameters<typeof nodeParseArgs>[0]>['options'] {
+  const options: NonNullable<Parameters<typeof nodeParseArgs>[0]>['options'] = {}
+  for (const option of CLI_OPTIONS) {
+    options[option.name] = {
+      type: option.kind === 'boolean' ? 'boolean' : 'string',
+      ...(option.short ? { short: option.short } : {}),
+      ...(option.kind === 'list' ? { multiple: true } : {}),
+    }
+  }
+  return options
+}
+
+export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = {}): Flags {
   let parsed: ReturnType<typeof nodeParseArgs>
   try {
     parsed = nodeParseArgs({
-      args: argv,
+      args: normalizeArgv(argv),
       allowPositionals: true,
       strict: true,
       allowNegative: true,
-      options: {
-        help: { type: 'boolean', short: 'h', default: false },
-        version: { type: 'boolean', short: 'v', default: false },
-        yes: { type: 'boolean', short: 'y', default: false },
-        force: { type: 'boolean', default: false },
-        name: { type: 'string' },
-        dir: { type: 'string' },
-        harness: { type: 'string', multiple: true },
-        ollama: { type: 'boolean' },
-        models: { type: 'string' },
-        gpu: { type: 'string' },
-        providers: { type: 'string' },
-        rag: { type: 'boolean' },
-        embedding: { type: 'string' },
-        webui: { type: 'boolean' },
-        bind: { type: 'string' },
-        'port-n8n': { type: 'string' },
-        'port-ollama': { type: 'string' },
-        'port-qdrant': { type: 'string' },
-        'port-hermes': { type: 'string' },
-        'port-nod': { type: 'string' },
-        'port-webui': { type: 'string' },
-        volumes: { type: 'boolean' },
-        pm: { type: 'string' },
-        git: { type: 'boolean' },
-        install: { type: 'boolean' },
-        start: { type: 'boolean' },
-        setup: { type: 'boolean' },
-      },
+      options: parserOptions(),
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -100,26 +113,23 @@ export function parseArgs(argv: string[]): Flags {
   }
 
   const values = parsed.values
-  const modelsRaw = asString(values.models)
-  const models = modelsRaw === undefined ? undefined : modelsRaw.split(',').map((item) => item.trim()).filter(Boolean)
-  const providers = values.providers === undefined ? undefined : (asStringList(values.providers) ?? [])
-
-  return {
-    help: asBool(values.help, false),
-    version: asBool(values.version, false),
-    yes: asBool(values.yes, false),
-    force: asBool(values.force, false),
+  const flags: Flags = {
+    help: asOptionalBool(values.help) ?? false,
+    version: asOptionalBool(values.version) ?? false,
+    yes: asOptionalBool(values.yes) ?? false,
+    force: asOptionalBool(values.force) ?? false,
     name: asString(values.name),
     dir: asString(values.dir),
     positional: parsed.positionals[0],
     harness: asStringList(values.harness),
     ollama: asOptionalBool(values.ollama),
-    models,
+    models: asStringList(values.models),
     gpu: asString(values.gpu) as GpuMode | undefined,
-    providers,
+    providers: asStringList(values.providers),
     rag: asOptionalBool(values.rag),
     embedding: asString(values.embedding),
     webui: asOptionalBool(values.webui),
+    panel: asOptionalBool(values.panel),
     bind: asString(values.bind),
     ports: {
       n8n: asString(values['port-n8n']),
@@ -128,6 +138,7 @@ export function parseArgs(argv: string[]): Flags {
       hermes: asString(values['port-hermes']),
       nod: asString(values['port-nod']),
       webui: asString(values['port-webui']),
+      panel: asString(values['port-panel']),
     },
     namedVolumes: asOptionalBool(values.volumes),
     packageManager: asString(values.pm) as PackageManager | undefined,
@@ -135,47 +146,79 @@ export function parseArgs(argv: string[]): Flags {
     install: asOptionalBool(values.install),
     start: asOptionalBool(values.start),
     setup: asOptionalBool(values.setup),
+    color: asOptionalBool(values.color),
   }
+  const seen = {
+    help: values.help !== undefined,
+    version: values.version !== undefined,
+    yes: values.yes !== undefined,
+    force: values.force !== undefined,
+  }
+  applyEnv(flags, env, seen)
+  return flags
 }
 
-export function helpText(): string {
-  return `create-shask
-
-Usage
-  npm init shask
-  npm create shask@latest my-project
-  npm create shask@latest -- --yes --harness n8n,hermes
-
-Flags
-  --yes, -y                  Accept defaults and skip prompts
-  --name <name>              Project name
-  --dir <path>               Target directory (or pass it as the first argument)
-  --force                    Write into a non-empty directory
-  --harness <list>           n8n, nod, hermes (comma-separated or repeated)
-  --ollama / --no-ollama     Ollama service (default with --yes: yes)
-  --models <list>            Chat models to pull, at most 3. Empty pulls none
-  --gpu <cpu|nvidia|amd>     Ollama profile (default: cpu)
-  --providers <list>         openai, anthropic, google, openrouter, groq, mistral
-  --rag / --no-rag           Qdrant (default with --yes: yes)
-  --embedding <model>        Embedding pull when Ollama and Qdrant are on
-  --webui / --no-webui       Open WebUI (default: no)
-  --bind <address>           Bind address for unauthenticated ports (default: 127.0.0.1)
-  --port-n8n <n>             Default 5678
-  --port-ollama <n>          Default 11434
-  --port-qdrant <n>          Default 6333
-  --port-hermes <n>          Default 8642
-  --port-nod <n>             Default 4310
-  --port-webui <n>           Default 3000
-  --volumes / --no-volumes   Named volumes, or bind mounts under ./data
-  --pm <npm|pnpm|yarn|bun>   Package manager (default: auto-detect)
-  --git / --no-git           git init (default with --yes: yes)
-  --install / --no-install   Install after writing files (default: no)
-  --start / --no-start       docker compose up -d (default: no)
-  --setup / --no-setup       Pull Hermes and build Nod after writing files (default: yes)
-  --help, -h                 Show this help
-  --version, -v              Print the version
-
-Keys are never accepted as flags. The prompt can ask for them, or you can edit .env later.
-.env.example only ever contains empty provider placeholders.
-`
+function applyEnv(
+  flags: Flags,
+  env: NodeJS.ProcessEnv,
+  seen: { help: boolean; version: boolean; yes: boolean; force: boolean },
+): void {
+  for (const option of CLI_OPTIONS) {
+    const raw = envRaw(option, env)
+    if (raw === undefined) continue
+    if (option.name.startsWith('port-')) {
+      const port = option.name.slice('port-'.length) as PortName
+      if (flags.ports[port] !== undefined) continue
+      const text = raw.trim()
+      if (text) flags.ports[port] = text
+      continue
+    }
+    if (option.name === 'volumes') {
+      if (flags.namedVolumes !== undefined) continue
+      const parsed = parseBoolEnv(raw, option.env ?? option.name)
+      if (parsed !== undefined) flags.namedVolumes = parsed
+      continue
+    }
+    if (option.name === 'pm') {
+      if (flags.packageManager !== undefined) continue
+      const text = raw.trim()
+      if (text) flags.packageManager = text
+      continue
+    }
+    if (option.kind === 'boolean') {
+      const key = option.name as
+        | 'yes'
+        | 'force'
+        | 'ollama'
+        | 'rag'
+        | 'webui'
+        | 'panel'
+        | 'git'
+        | 'install'
+        | 'start'
+        | 'setup'
+        | 'help'
+        | 'version'
+        | 'color'
+      if (key === 'yes' || key === 'force' || key === 'help' || key === 'version') {
+        if (seen[key]) continue
+      } else if (flags[key] !== undefined) {
+        continue
+      }
+      const parsed = parseBoolEnv(raw, option.env ?? option.alsoEnv ?? option.name)
+      if (parsed === undefined) continue
+      flags[key] = parsed
+      continue
+    }
+    if (option.kind === 'list') {
+      const key = option.name as 'harness' | 'models' | 'providers'
+      if (flags[key] !== undefined) continue
+      flags[key] = raw.split(',').map((item) => item.trim()).filter((item) => item.length > 0)
+      continue
+    }
+    const key = option.name as 'name' | 'dir' | 'gpu' | 'embedding' | 'bind'
+    if (flags[key] !== undefined) continue
+    const text = raw.trim()
+    if (text) flags[key] = text
+  }
 }

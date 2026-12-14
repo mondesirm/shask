@@ -16,6 +16,7 @@ run('docker compose config', () => {
         name: 'ci-stack',
         harnesses: ['n8n', 'hermes', 'nod'],
         webui: true,
+        panel: true,
         gpu: 'cpu',
         providers: ['openai'],
         namedVolumes: true,
@@ -32,6 +33,7 @@ run('docker compose config', () => {
     expect(selected.stdout).toContain('hermes:')
     expect(selected.stdout).toContain('qdrant:')
     expect(selected.stdout).toContain('open-webui:')
+    expect(selected.stdout).toContain('panel:')
     expect(selected.stdout).not.toContain('\n  nod:')
 
     const result = spawnSync(

@@ -127,6 +127,7 @@ export function activePorts(input: {
   ollama: boolean
   rag: boolean
   webui: boolean
+  panel: boolean
 }): PortName[] {
   const names: PortName[] = []
   if (input.harnesses.includes('n8n')) names.push('n8n')
@@ -135,5 +136,6 @@ export function activePorts(input: {
   if (input.harnesses.includes('hermes')) names.push('hermes')
   if (input.harnesses.includes('nod')) names.push('nod')
   if (input.webui) names.push('webui')
+  if (input.panel) names.push('panel')
   return names
 }

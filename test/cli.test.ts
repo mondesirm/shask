@@ -41,7 +41,7 @@ describe('cli', () => {
     try {
       expect(await main(['--version'])).toBe(0)
       expect(await main(['--help'])).toBe(0)
-      expect(logs.join('\n')).toContain('0.2.0')
+      expect(logs.join('\n')).toContain('0.3.0')
       expect(logs.join('\n')).toContain('--harness')
     } finally {
       spy.mockRestore()

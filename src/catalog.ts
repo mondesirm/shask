@@ -128,6 +128,7 @@ export const DEFAULT_PORTS = {
   hermes: 8642,
   nod: 4310,
   webui: 3000,
+  panel: 8787,
 } as const
 
 export type PortName = keyof typeof DEFAULT_PORTS
@@ -149,35 +150,7 @@ export const VERSIONS = {
 
 export const DEMO_ENCRYPTION_KEY = 'super-secret-key'
 
-export const FLAG_DOCS = [
-  ['--yes, -y', 'Accept the defaults and skip prompts'],
-  ['--name <name>', 'Project name (directory name rules apply)'],
-  ['--dir <path>', 'Target directory. The first positional argument is the same thing'],
-  ['--force', 'Write into a non-empty directory'],
-  ['--harness <list>', 'Comma-separated: n8n, nod, hermes. Repeatable. At least one'],
-  ['--ollama / --no-ollama', 'Include the Ollama service. Default with --yes: yes'],
-  ['--models <list>', 'Chat models to pull. Empty string pulls none. At most 3'],
-  ['--gpu <cpu|nvidia|amd>', 'Ollama profile. Default: cpu'],
-  ['--providers <list>', 'Provider ids, or an empty string for none. openai, anthropic, google, openrouter, groq, mistral'],
-  ['--rag / --no-rag', 'Qdrant vector store. Default with --yes: yes'],
-  ['--embedding <model>', 'Embedding model when Ollama and Qdrant are both on. Default: nomic-embed-text'],
-  ['--webui / --no-webui', 'Open WebUI in front of Ollama. Default: no'],
-  ['--bind <address>', 'Host bind for unauthenticated ports. Default: 127.0.0.1'],
-  ['--port-n8n <n>', 'n8n host port. Default: 5678'],
-  ['--port-ollama <n>', 'Ollama host port. Default: 11434'],
-  ['--port-qdrant <n>', 'Qdrant host port. Default: 6333'],
-  ['--port-hermes <n>', 'Hermes gateway host port. Default: 8642'],
-  ['--port-nod <n>', 'Nod host port. Default: 4310'],
-  ['--port-webui <n>', 'Open WebUI host port. Default: 3000'],
-  ['--volumes / --no-volumes', 'Named Docker volumes, or bind mounts under ./data. Default: named volumes'],
-  ['--pm <npm|pnpm|yarn|bun>', 'Package manager recorded for the project. Default: auto-detect'],
-  ['--git / --no-git', 'git init, and commit when a git identity exists. Default with --yes: yes'],
-  ['--install / --no-install', 'Run the package manager after writing files. Default: no'],
-  ['--start / --no-start', 'docker compose up -d after writing files. Default: no'],
-  ['--setup / --no-setup', 'After the files exist, pull Hermes and build Nod. Default: yes'],
-  ['--help, -h', 'Show flags'],
-  ['--version, -v', 'Print the scaffolder version'],
-] as const
+export { FLAG_DOCS } from './cli-spec.js'
 
 export function harnessIds(): Harness[] {
   return HARNESSES.map((item) => item.id)

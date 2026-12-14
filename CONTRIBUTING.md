@@ -19,9 +19,9 @@ The repository secret `NPM_TOKEN` must be an automation token with permission to
 ```bash
 npm test
 npm run check:docs
-npm version 0.2.0
+npm version 0.3.0
 git push origin main
-git push origin v0.2.0
+git push origin v0.3.0
 ```
 
 `npm version` runs the test suite (`preversion`) and the docs check (`version`). If the docs check fails, fix `CHANGELOG.md` and `README.md` and run it again. Pushing the tag is what publishes.

@@ -2,7 +2,8 @@ import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:
 import { join } from 'node:path'
 
 import { packageRoot, packageVersion, templatesRoot } from './paths.js'
-import { renderCompose } from './compose.js'
+import { downCommand, renderCompose } from './compose.js'
+import { renderDeckCatalog } from './panel.js'
 import { exampleValues, renderEnv } from './envfile.js'
 import { assertOptions } from './options.js'
 import { renderProjectReadme } from './project-readme.js'
@@ -61,6 +62,12 @@ export function generateProject(
     cpSync(join(templatesRoot(), 'n8n', 'searxng-settings.yml'), join(directory, 'n8n', 'searxng-settings.yml'))
     files.push('n8n/shared/', 'n8n/searxng-settings.yml')
   }
+  if (options.panel) {
+    write('panel/services.json', renderDeckCatalog(options))
+    cpSync(join(templatesRoot(), 'panel', 'server.mjs'), join(directory, 'panel', 'server.mjs'))
+    cpSync(join(templatesRoot(), 'panel', 'deck.html'), join(directory, 'panel', 'deck.html'))
+    files.push('panel/server.mjs', 'panel/deck.html')
+  }
 
   return { files, summary: renderSummary(options) }
 }
@@ -82,7 +89,7 @@ nod/docker-proxy.mjs
 function projectPackage(options: ProjectOptions): Record<string, unknown> {
   const scripts: Record<string, string> = {
     up: upScript(options),
-    down: 'docker compose --profile n8n --profile hermes --profile qdrant --profile webui --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down',
+    down: downCommand(),
     logs: 'docker compose logs -f',
     ps: 'docker compose ps',
     config: 'docker compose config',
@@ -96,6 +103,7 @@ function projectPackage(options: ProjectOptions): Record<string, unknown> {
     scripts['setup:nod'] = 'sh ./scripts/setup-nod.sh'
     scripts['up:nod'] = 'docker compose --profile nod up -d'
   }
+  if (options.panel) scripts.panel = 'node panel/server.mjs'
   return {
     name: options.name,
     private: true,
@@ -121,14 +129,20 @@ up-nod:
 \tdocker compose --profile nod up -d
 `
     : ''
-  const extra = `${hermes ? ' setup-hermes' : ''}${nod ? ' setup-nod up-nod' : ''}`
+  const panel = options.panel
+    ? `
+panel:
+\tnode panel/server.mjs
+`
+    : ''
+  const extra = `${hermes ? ' setup-hermes' : ''}${nod ? ' setup-nod up-nod' : ''}${panel ? ' panel' : ''}`
   return `.PHONY: up down logs ps config secrets check${extra}
 
 up:
 \t${up}
 
 down:
-\tdocker compose --profile n8n --profile hermes --profile qdrant --profile webui --profile cpu --profile gpu-nvidia --profile gpu-amd --profile nod down
+\t${downCommand()}
 
 logs:
 \tdocker compose logs -f
@@ -144,7 +158,7 @@ secrets:
 
 check:
 \tsh ./scripts/check-endpoints.sh
-${hermes}${nod}`
+${hermes}${nod}${panel}`
 }
 
 function nodReadme(): string {
@@ -166,6 +180,7 @@ export function publicConfig(options: ProjectOptions, version: string): Record<s
     rag: options.rag,
     embedding: options.embedding,
     webui: options.webui,
+    panel: options.panel,
     bindAddress: options.bindAddress,
     ports: options.ports,
     namedVolumes: options.namedVolumes,

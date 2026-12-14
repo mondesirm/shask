@@ -15,6 +15,8 @@ export interface ProjectOptions {
   /** Null when Qdrant is off, Ollama is off, or the user skipped an embedding pull. */
   embedding: string | null
   webui: boolean
+  /** Web control panel for the selected services. Default off. */
+  panel: boolean
   bindAddress: string
   ports: Record<PortName, number>
   /** True uses named volumes. False uses bind mounts under ./data. */
