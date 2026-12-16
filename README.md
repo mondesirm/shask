@@ -8,6 +8,20 @@ Version 0.3.0. [Changelog](CHANGELOG.md).
 npm init shask
 ```
 
+Clone this repo, build the scaffolder, and start a local stack when Node.js 20 or newer (including npm), git, and Docker Compose v2 are already installed:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart.sh | bash
+```
+
+`scripts/quickstart.sh` checks those tools, clones https://github.com/mondesirm/shask.git (depth 1) into `$HOME/shask-src` (`SHASK_SRC` overrides that), runs `npm install` and `npm run build`, then scaffolds and starts `$HOME/my-shask` (`SHASK_DIR` overrides that):
+
+```bash
+node bin/create-shask.js "${SHASK_DIR:-$HOME/my-shask}" --yes --harness n8n --ollama --gpu cpu --rag --webui --panel --start
+```
+
+That project is n8n with Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck. The directory basename is the project name when it is valid (`my-shask` by default). `--yes` fills the remaining choices: `llama3.2:3b`, `nomic-embed-text`, named volumes, no provider API keys, no package install in the generated project, and git init (plus a first commit when git has a name and email). The script exits if node, npm, git, or `docker compose` is missing, if Node is older than 20, or if the clone directory already exists.
+
 ## Prerequisites
 
 - Node.js 20 or newer (the package `engines` field).
