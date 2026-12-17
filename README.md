@@ -22,6 +22,26 @@ node bin/create-shask.js "${SHASK_DIR:-$HOME/my-shask}" --yes --harness n8n --ol
 
 That project is n8n with Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck. The directory basename is the project name when it is valid (`my-shask` by default). `--yes` fills the remaining choices: `llama3.2:3b`, `nomic-embed-text`, named volumes, no provider API keys, no package install in the generated project, and git init (plus a first commit when git has a name and email). The script exits if node, npm, git, or `docker compose` is missing, if Node is older than 20, or if the clone directory already exists.
 
+To answer the prompts yourself, use `scripts/quickstart-interactive.sh`. It checks the same tools and fails with the same messages, clones and builds into the same directory, then runs create-shask with only the arguments you passed:
+
+```bash
+node bin/create-shask.js "$@"
+```
+
+With no arguments it opens the prompts and does not set a directory, harness, or any other choice. `SHASK_*` still fills a choice you did not pass, the same as running create-shask yourself. This script does not apply `SHASK_DIR`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash
+```
+
+A pipe does not forward arguments. Pass options with `bash -s --`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash -s -- my-project --harness n8n
+```
+
+The same arguments work on the file: `bash scripts/quickstart-interactive.sh my-project --harness n8n`. Prompts are read from the terminal, including when the script itself arrives on a pipe.
+
 ## Prerequisites
 
 - Node.js 20 or newer (the package `engines` field).
