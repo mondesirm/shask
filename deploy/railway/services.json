@@ -1,0 +1,37 @@
+{
+  "project": "shask",
+  "services": [
+    {
+      "id": "n8n",
+      "label": "n8n",
+      "role": "Workflows",
+      "compose": ["n8n"],
+      "probe": { "url": "http://n8n.railway.internal:5678/healthz" },
+      "publicUrl": "http://n8n.railway.internal:5678"
+    },
+    {
+      "id": "ollama",
+      "label": "Ollama",
+      "role": "Models",
+      "compose": ["ollama"],
+      "probe": { "url": "http://ollama.railway.internal:11434/api/tags" },
+      "publicUrl": "http://ollama.railway.internal:11434"
+    },
+    {
+      "id": "qdrant",
+      "label": "Qdrant",
+      "role": "Vectors",
+      "compose": ["qdrant"],
+      "probe": { "url": "http://qdrant.railway.internal:6333/healthz" },
+      "publicUrl": "http://qdrant.railway.internal:6333"
+    },
+    {
+      "id": "webui",
+      "label": "Open WebUI",
+      "role": "Chat",
+      "compose": ["open-webui"],
+      "probe": { "url": "http://open-webui.railway.internal:8080/health" },
+      "publicUrl": "http://open-webui.railway.internal:8080"
+    }
+  ]
+}

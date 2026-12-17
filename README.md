@@ -133,6 +133,12 @@ The deck, when selected, is a Compose service named `panel` on the `panel` profi
 
 Ollama services for CPU, NVIDIA, and AMD are all in the file. `COMPOSE_PROFILES` turns one of them on. Enable only one of `cpu`, `gpu-nvidia`, and `gpu-amd` at a time; they publish the same host port.
 
+## Railway
+
+Railway does not run a Compose file as the orchestrator. Each service is its own Railway service. [`.railway/railway.ts`](.railway/railway.ts) is the quickstart stack (n8n, Ollama on the CPU image, Qdrant, Open WebUI, and the deck). [docs/railway.md](docs/railway.md) is the click path: `railway login`, `railway link` to an empty project named `shask`, `railway config plan`, then `railway config apply`. [`deploy/railway/docker-compose.yml`](deploy/railway/docker-compose.yml) is the file you drag onto an empty project canvas. It is not the file a local `docker compose up` uses.
+
+GPU profiles, Docker socket mounts, and host bind mounts are omitted. Ollama stays on the CPU image. The deck image only probes health. The n8n sandbox and the demo workflow import are omitted. `.railway/railway.ts` uses Railway managed Postgres. Private hostnames are `<service>.railway.internal`.
+
 ## Development
 
 ```bash
