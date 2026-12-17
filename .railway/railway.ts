@@ -19,7 +19,7 @@ export default defineRailway(() => {
   const db = postgres("postgres");
 
   const n8nData = volume("n8n-data", { sizeMB: 2048 });
-  const ollamaData = volume("ollama-data", { sizeMB: 10240 });
+  const ollamaData = volume("ollama-data", { sizeMB: 4096 });
   const qdrantData = volume("qdrant-data", { sizeMB: 2048 });
   const webuiData = volume("open-webui-data", { sizeMB: 2048 });
 

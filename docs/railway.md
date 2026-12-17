@@ -19,7 +19,14 @@ This covers the stack `scripts/quickstart.sh` starts: n8n, Ollama on the CPU pro
 | Postgres container in the generated Compose file | `.railway/railway.ts` uses Railway managed Postgres. The canvas file still has a `postgres:18-alpine` service with one volume, because a drag-and-drop import cannot create the managed database. Use one Postgres, not both. |
 | Host ports on `127.0.0.1` | Private networking for Ollama, Qdrant, Postgres, SearXNG, and the task runners. Generate a public domain only for n8n (port 5678), Open WebUI (port 8080), and the deck (port 8787). |
 
-`llama3.2:3b` wants about 8 GB of RAM. If Ollama is killed while it loads the model, raise that service's memory in the service settings.
+`llama3.2:3b` wants about 8 GB of RAM. The Ollama volume is 4 GB, under the Hobby plan's 5 GB volume cap, which fits `llama3.2:3b` (about 2 GB) and `nomic-embed-text` (about 274 MB). If Ollama is killed while it loads the model, raise that service's memory. Hobby allows up to 48 GB of RAM per service. The Free plan allows 0.5 GB of RAM, one 0.5 GB volume, and 3 services in one project, so this stack does not fit there.
+
+The workspace **Malik MONDESIR's Projects** is on the Free plan. Creating services in the empty `shask` project returned `Free plan resource provision limit exceeded`. `cooperative` already has five services. Upgrade, then apply:
+
+1. Open the workspace in the [Railway dashboard](https://railway.com/dashboard).
+2. **Settings**, then **Plans**, then **Hobby** ($5 a month, $5 of usage included, up to 50 services per project). Railway asks for a card on that page. Do not paste a token or a card number into the repo or into chat.
+3. Open the empty project [shask](https://railway.com/project/bd9add79-34ba-4a24-82d9-d5a28d84e8e8).
+4. Continue with the CLI steps below. Link `shask`, not `cooperative`.
 
 ## Config
 
@@ -32,8 +39,8 @@ Apply `.railway/railway.ts` only to an empty project. The file is the desired st
 
 1. Install the CLI: `bash <(curl -fsSL https://railway.com/install.sh)`
 2. `railway login`. The CLI opens a browser. Do not paste a token.
-3. On [railway.com/new](https://railway.com/new), choose **Empty project** and name it `shask`.
-4. In a checkout of this repo: `railway link`, then choose that project and its `production` environment. Do not link any other project.
+3. Open the existing [shask](https://railway.com/project/bd9add79-34ba-4a24-82d9-d5a28d84e8e8) project. If it has been deleted, create an empty project named `shask` from [railway.com/new](https://railway.com/new).
+4. In a checkout of this repo: `railway link`, then choose that project and its `production` environment. Do not link `cooperative` or any other project.
 5. `railway config plan`. Read the plan. It should only add resources.
 6. `railway config apply`.
 7. Public domains, from the repo directory after link:
