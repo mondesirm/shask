@@ -170,7 +170,7 @@ function nodReadme(): string {
 
 export function publicConfig(options: ProjectOptions, version: string): Record<string, unknown> {
   return {
-    createdWith: `create-shask@${version}`,
+    createdWith: `@mondesirm/create-shask@${version}`,
     name: options.name,
     harnesses: options.harnesses,
     ollama: options.ollama,

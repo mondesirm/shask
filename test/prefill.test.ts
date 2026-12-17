@@ -21,7 +21,7 @@ describe('non-interactive prefill', () => {
   it('parses short aliases, repeated lists, and a leading npm separator', () => {
     const flags = parseArgs([
       'init',
-      'shask',
+      '@mondesirm/shask',
       '--',
       '-y',
       '-n',
@@ -151,10 +151,11 @@ describe('help layout', () => {
     for (const heading of ['Usage', 'Project', 'Stack', 'Network', 'Files', 'Info', 'Provider keys']) {
       expect(plain).toContain(heading)
     }
-    expect(plain).toContain('npm init shask --')
-    expect(plain).toContain('npx create-shask')
-    expect(plain).toContain('npx init-shask')
-    expect(plain).toContain('npm innit shask')
+    expect(plain).toContain('npm init @mondesirm/shask --')
+    expect(plain).toContain('npx @mondesirm/create-shask')
+    expect(plain).toContain('npm innit @mondesirm/shask')
+    expect(plain).not.toContain('npx create-shask')
+    expect(plain).not.toContain('npm init shask')
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
     for (const option of CLI_OPTIONS) {
       expect(plain).toContain(`--${option.name}`)

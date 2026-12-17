@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `scripts/quickstart.sh` clones this repo, builds create-shask, and starts n8n with Ollama (CPU), Qdrant, Open WebUI, and the deck. Run `curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart.sh | bash`. `SHASK_SRC` chooses the clone directory (default `$HOME/shask-src`) and `SHASK_DIR` chooses the generated project (default `$HOME/my-shask`).
+- `scripts/quickstart.sh` clones this repo, builds `@mondesirm/create-shask`, and starts n8n with Ollama (CPU), Qdrant, Open WebUI, and the deck. Run `curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart.sh | bash`. `SHASK_SRC` chooses the clone directory (default `$HOME/shask-src`) and `SHASK_DIR` chooses the generated project (default `$HOME/my-shask`).
 - `scripts/quickstart-interactive.sh` checks the same tools, clones, and builds, then runs `node bin/create-shask.js` with the arguments you passed and no preset flags. With no arguments it opens the prompts. Run `curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash`. A pipe does not forward arguments, so pass options with `bash -s --`.
 - Optional Shask deck (`--panel` / `--no-panel`, default off). The page shows health for the services you selected and can start, stop, and restart their containers.
 - That choice is written to `.env`, `.env.example`, and `shask.json`. Compose adds a `panel` service on the `panel` profile. The generated scripts and project README include the deck when it is on.
-- Every prompt choice has a flag, a `SHASK_*` environment default, and a one-letter alias when that letter is unambiguous. `--harness`, `--models`, and `--providers` can be repeated. `npm init shask --` forwards those flags; `npm create` and `npm innit` are the same npm command, and `npx init-shask` runs this program directly. `npm init shask -y` counts as `--yes`.
+- Every prompt choice has a flag, a `SHASK_*` environment default, and a one-letter alias when that letter is unambiguous. `--harness`, `--models`, and `--providers` can be repeated. `npm init @mondesirm/shask --` forwards those flags; `npm create` and `npm innit` are the same npm command, and `npx @mondesirm/create-shask` runs this program directly. `npm init @mondesirm/shask -y` counts as `--yes`.
 - `--help` groups the flags and can use color. `--no-color` prints the same layout in plain text.
 - CI starts the deck with Hermes and Qdrant and calls stop, start, and restart. Nod image builds stay out of CI.
 
@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `create-shask`, the scaffolder behind `npm init shask` and `npm create shask`.
+- `@mondesirm/create-shask`, the scaffolder behind `npm init @mondesirm/shask` and `npm create @mondesirm/shask`.
 - Prompts for the project directory, harnesses (n8n, Nod, Hermes), Ollama models, provider API keys, and Qdrant.
 - Optional package-manager detection, git init, dependency install, Compose auto-start, GPU profile, port checks, named volumes or bind mounts, Open WebUI, and an embedding model when Ollama and Qdrant are both selected.
 - Non-interactive flags, including `--yes` and `--harness`, and cancel handling that writes nothing.

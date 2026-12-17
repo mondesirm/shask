@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clone create-shask, build it, and open the prompts with the arguments the caller passed.
+# Clone @mondesirm/create-shask, build it, and open the prompts with the arguments the caller passed.
 set -euo pipefail
 
 die() {
@@ -49,11 +49,11 @@ printf 'Cloning https://github.com/mondesirm/shask.git into %s\n' "$src"
 git clone --depth 1 https://github.com/mondesirm/shask.git "$src" </dev/null
 
 cd "$src"
-printf 'Installing dependencies and building create-shask\n'
+printf 'Installing dependencies and building @mondesirm/create-shask\n'
 npm install </dev/null
 npm run build </dev/null
 
-printf 'Starting create-shask\n'
+printf 'Starting @mondesirm/create-shask\n'
 # curl | bash leaves stdin on the pipe. Prompts need the terminal when one exists.
 if (exec 3</dev/tty) 2>/dev/null; then
   node bin/create-shask.js "$@" </dev/tty
