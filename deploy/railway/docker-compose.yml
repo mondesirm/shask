@@ -1,0 +1,136 @@
+# Railway canvas import for the quickstart stack.
+# Drag this file onto an empty project canvas. Railway does not run it with
+# `docker compose up`. Local stacks still come from @mondesirm/create-shask.
+#
+# Left out, because Railway cannot run them:
+# - gpu-nvidia / gpu-amd (no GPU devices)
+# - the deck's /var/run/docker.sock mount, Nod's socket proxy, and the n8n
+#   sandbox runner (privileged DinD)
+# - bind mounts of ./n8n/shared, ./n8n/searxng-settings.yml, and .:/stack
+#
+# The deck is not in this file. A drag-and-drop upload has no build context.
+# Build it from the repo with deploy/railway/panel.Dockerfile (see
+# .railway/railway.ts).
+#
+# Postgres below is a single-volume image so the importer can create it.
+# .railway/railway.ts uses Railway managed Postgres instead. Use one of the
+# two, not both. Change POSTGRES_PASSWORD and N8N_ENCRYPTION_KEY before you
+# generate a public domain. They are placeholders, not generated secrets.
+
+name: shask
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: n8n
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: change-me-password
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+
+  n8n:
+    image: docker.io/n8nio/n8n:2.48.8
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres.railway.internal
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: change-me-password
+      DB_POSTGRESDB_SSL_ENABLED: "false"
+      N8N_PORT: "5678"
+      N8N_ENCRYPTION_KEY: change-me
+      N8N_USER_MANAGEMENT_JWT_SECRET: change-me
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_RUNNERS_AUTH_TOKEN: change-me
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_UNVERIFIED_PACKAGES_ENABLED: "true"
+      N8N_DEFAULT_BINARY_DATA_MODE: filesystem
+      N8N_INSTANCE_AI_SANDBOX_ENABLED: "false"
+      N8N_INSTANCE_AI_SEARXNG_URL: http://searxng.railway.internal:8080
+      OLLAMA_HOST: ollama.railway.internal:11434
+      QDRANT_URL: http://qdrant.railway.internal:6333
+      RAILWAY_RUN_UID: "0"
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  runners:
+    image: ghcr.io/n8n-io/runners:2.48.8
+    restart: unless-stopped
+    environment:
+      N8N_RUNNERS_AUTH_TOKEN: change-me
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n.railway.internal:5679
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "15"
+
+  searxng:
+    image: searxng/searxng:2026.11.23-a7163d091
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: change-me
+
+  ollama:
+    image: ollama/ollama:0.40.17
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        pid=$$!
+        ready=0
+        i=0
+        while [ "$$i" -lt 60 ]; do
+          if ollama list >/dev/null 2>&1; then
+            ready=1
+            break
+          fi
+          i=$$((i + 1))
+          sleep 2
+        done
+        if [ "$$ready" -ne 1 ]; then
+          echo "Ollama did not open port 11434" >&2
+          exit 1
+        fi
+        ollama pull llama3.2:3b
+        ollama pull nomic-embed-text
+        wait $$pid
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    restart: unless-stopped
+    environment:
+      OLLAMA_BASE_URL: http://ollama.railway.internal:11434
+      PORT: "8080"
+      RAILWAY_RUN_UID: "0"
+    ports:
+      - "8080:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+
+volumes:
+  pg-data:
+  n8n-data:
+  ollama-data:
+  qdrant-data:
+  open-webui-data:

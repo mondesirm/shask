@@ -1,0 +1,57 @@
+# Deploy the quickstart stack on Railway
+
+Railway does not run `docker-compose.yml` as the orchestrator. Each Compose service becomes its own Railway service. Private traffic uses `<service>.railway.internal` and the port the process listens on. There is no Compose DNS and no `depends_on`. Docs used for this mapping:
+
+- [Docker Compose import](https://docs.railway.com/builds/dockerfiles#docker-compose) (drag a file onto the project canvas; not every Compose key is supported)
+- [Deploy a Docker Compose app](https://docs.railway.com/guides/docker-compose) (how a Compose service maps to a Railway service, volume, and variables)
+- [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code) (`.railway/railway.ts`; `railway.json` is not used for new services)
+
+This covers the stack `scripts/quickstart.sh` starts: n8n, Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck. It does not cover Nod, Hermes, or the NVIDIA and AMD profiles.
+
+## What cannot run, and what is here instead
+
+| Local Compose | On Railway |
+| --- | --- |
+| `gpu-nvidia` and `gpu-amd` (`deploy.resources.devices`, `/dev/kfd`, `/dev/dri`) | Omitted. Ollama is the CPU image `ollama/ollama:0.40.17`. |
+| `/var/run/docker.sock` on the deck, Nod's proxy, and the n8n sandbox runner (`privileged` DinD) | Omitted. The deck image has no socket. Health probes still run. Start, stop, and restart do not. The deck already shows that when the socket is missing. n8n runs with `N8N_INSTANCE_AI_SANDBOX_ENABLED=false`. |
+| Bind mounts `./n8n/shared`, `./n8n/searxng-settings.yml`, `.:/stack`, and `hermes/config.yaml` | Omitted. The demo workflow is not imported. SearXNG uses the image defaults. The deck is a Dockerfile that copies `templates/panel` and `deploy/railway/services.json` into the image. |
+| `ollama-pull-*` sharing `ollama-data` with the server | Omitted. A volume attaches to one service. `deploy/railway/ollama-start.sh` runs `ollama serve`, then pulls `llama3.2:3b` and `nomic-embed-text`, on that one volume. |
+| Postgres container in the generated Compose file | `.railway/railway.ts` uses Railway managed Postgres. The canvas file still has a `postgres:18-alpine` service with one volume, because a drag-and-drop import cannot create the managed database. Use one Postgres, not both. |
+| Host ports on `127.0.0.1` | Private networking for Ollama, Qdrant, Postgres, SearXNG, and the task runners. Generate a public domain only for n8n (port 5678), Open WebUI (port 8080), and the deck (port 8787). |
+
+`llama3.2:3b` wants about 8 GB of RAM. If Ollama is killed while it loads the model, raise that service's memory in the service settings.
+
+## Config
+
+- `.railway/railway.ts` is the project to apply. Managed Postgres, image services, and two GitHub builds (`deploy/railway/ollama.Dockerfile`, `deploy/railway/panel.Dockerfile`) from `mondesirm/shask` branch `main`. Secrets are `${{secret()}}` generators. Nothing in that file is a password.
+- `deploy/railway/docker-compose.yml` is for the canvas importer. Placeholders `change-me` and `change-me-password` are copied into the staged services. Replace them before you generate a public domain. This file is not what `docker compose up` uses for a local project.
+
+Apply `.railway/railway.ts` only to an empty project. The file is the desired state of that project. Linking it to a project that already has other services can plan deletions of those services.
+
+## Click path
+
+1. Install the CLI: `bash <(curl -fsSL https://railway.com/install.sh)`
+2. `railway login`. The CLI opens a browser. Do not paste a token.
+3. On [railway.com/new](https://railway.com/new), choose **Empty project** and name it `shask`.
+4. In a checkout of this repo: `railway link`, then choose that project and its `production` environment. Do not link any other project.
+5. `railway config plan`. Read the plan. It should only add resources.
+6. `railway config apply`.
+7. Public domains, from the repo directory after link:
+   - `railway domain --service n8n --port 5678`
+   - `railway domain --service open-webui --port 8080`
+   - `railway domain --service panel --port 8787`
+   In the dashboard: open the service, **Settings**, **Networking**, **Public Networking**, **Generate Domain**. Set the target port to the port above if the domain was created without one.
+
+The deck and Ollama builds need GitHub connected to Railway for `mondesirm/shask`. If apply reports that the repo is not connected: Railway account **Settings**, **Connections**, **GitHub**, and grant this repository. Then run `railway config apply` again.
+
+### Canvas import instead of apply
+
+1. **New project**, empty canvas.
+2. Drag `deploy/railway/docker-compose.yml` onto the canvas. Railway stages one service per Compose service, plus one volume per mounted volume.
+3. Replace `change-me` and `change-me-password` in the staged variables.
+4. The deck is not in that file. **+ New**, **GitHub Repo**, `mondesirm/shask`, branch `main`. In the service build settings set the Dockerfile path to `deploy/railway/panel.Dockerfile`. Variables: `PANEL_HOST=0.0.0.0`, `PANEL_LISTEN_PORT=8787`, `STACK_ROOT=/stack`.
+5. Deploy the staged changes, then generate the three public domains as above.
+
+If the importer rejects the Ollama `entrypoint`, delete that service from the staged changes and deploy Ollama from the same repo with Dockerfile path `deploy/railway/ollama.Dockerfile` and a volume mounted at `/root/.ollama`.
+
+Managed Postgres from the canvas path: **+ New**, **Database**, **Postgres**. Point n8n at that service's `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`, and remove the imported `postgres` service so you do not keep two databases. Set `DB_POSTGRESDB_SSL_ENABLED=true` and `DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED=false` for the managed database. The Postgres image in the Compose file does not speak TLS, so that file leaves SSL off.
