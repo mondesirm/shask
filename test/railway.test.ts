@@ -51,6 +51,7 @@ describe('railway deploy config', () => {
     expect(iac).toContain('deploy/railway/panel.Dockerfile')
     expect(iac).toContain('ollama.railway.internal:11434')
     expect(iac).toContain('N8N_INSTANCE_AI_SANDBOX_ENABLED: "false"')
+    expect(iac).toContain('volume("ollama-data", { sizeMB: 4096 })')
     expect(iac).not.toContain('super-secret-key')
     expect(iac).not.toContain('change-me')
   })
