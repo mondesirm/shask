@@ -1,5 +1,5 @@
 {
-  "name": "create-shask",
+  "name": "@mondesirm/create-shask",
   "version": "0.3.0",
   "description": "Scaffold a local Shask stack: n8n, Nod, Hermes, Ollama, and Qdrant, plus an optional service control panel.",
   "type": "module",
@@ -34,7 +34,7 @@
   },
   "homepage": "https://github.com/mondesirm/shask#readme",
   "keywords": [
-    "create-shask",
+    "@mondesirm/create-shask",
     "shask",
     "n8n",
     "ollama",

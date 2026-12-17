@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+          scope: "@mondesirm"
           cache: npm
 
       - name: Install, test, and check docs

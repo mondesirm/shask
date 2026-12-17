@@ -1,11 +1,11 @@
-# create-shask
+# @mondesirm/create-shask
 
 Version 0.3.0. [Changelog](CHANGELOG.md).
 
-`create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama, Qdrant, and Open WebUI. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. It is off unless you ask for it. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `create-shask`, so npm's initializer runs it.
+`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama, Qdrant, and Open WebUI. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. It is off unless you ask for it. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
 
 ```bash
-npm init shask
+npm init @mondesirm/shask
 ```
 
 Clone this repo, build the scaffolder, and start a local stack when Node.js 20 or newer (including npm), git, and Docker Compose v2 are already installed:
@@ -22,13 +22,13 @@ node bin/create-shask.js "${SHASK_DIR:-$HOME/my-shask}" --yes --harness n8n --ol
 
 That project is n8n with Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck. The directory basename is the project name when it is valid (`my-shask` by default). `--yes` fills the remaining choices: `llama3.2:3b`, `nomic-embed-text`, named volumes, no provider API keys, no package install in the generated project, and git init (plus a first commit when git has a name and email). The script exits if node, npm, git, or `docker compose` is missing, if Node is older than 20, or if the clone directory already exists.
 
-To answer the prompts yourself, use `scripts/quickstart-interactive.sh`. It checks the same tools and fails with the same messages, clones and builds into the same directory, then runs create-shask with only the arguments you passed:
+To answer the prompts yourself, use `scripts/quickstart-interactive.sh`. It checks the same tools and fails with the same messages, clones and builds into the same directory, then runs `@mondesirm/create-shask` with only the arguments you passed:
 
 ```bash
 node bin/create-shask.js "$@"
 ```
 
-With no arguments it opens the prompts and does not set a directory, harness, or any other choice. `SHASK_*` still fills a choice you did not pass, the same as running create-shask yourself. This script does not apply `SHASK_DIR`.
+With no arguments it opens the prompts and does not set a directory, harness, or any other choice. `SHASK_*` still fills a choice you did not pass, the same as running `@mondesirm/create-shask` yourself. This script does not apply `SHASK_DIR`.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash
@@ -53,19 +53,18 @@ The scaffolder itself only needs Node. Docker is checked before an optional auto
 
 ## Usage
 
-`npm init shask`, `npm create shask`, and `npm innit shask` run this package. npm looks up `create-shask`, which is also what `npx create-shask` runs. `npx init-shask` is the same program. `npx init shask` is a different command: npx would look up a package named `init`.
+`npm init @mondesirm/shask`, `npm create @mondesirm/shask`, and `npm innit @mondesirm/shask` run this package. npm looks up `@mondesirm/create-shask`, which is also what `npx @mondesirm/create-shask` runs. Installing the package adds the `create-shask` and `init-shask` commands.
 
-Put create-shask flags after `--` so npm forwards them. Flags before `--` belong to npm. `npm init shask -y` is npm's own yes, and create-shask treats that as `--yes` too.
+Put `@mondesirm/create-shask` flags after `--` so npm forwards them. Flags before `--` belong to npm. `npm init @mondesirm/shask -y` is npm's own yes, and `@mondesirm/create-shask` treats that as `--yes` too.
 
 ```bash
-npm init shask
-npm init shask -- --yes --harness n8n --panel
-npm create shask -- -y -H n8n -H hermes
-npx create-shask my-project --yes
-npx init-shask my-project --yes
+npm init @mondesirm/shask
+npm init @mondesirm/shask -- --yes --harness n8n --panel
+npm create @mondesirm/shask -- -y -H n8n -H hermes
+npx @mondesirm/create-shask my-project --yes
 ```
 
-The first positional argument is the target directory. `npx create-shask my-project` is the same as choosing the name and directory `my-project`.
+The first positional argument is the target directory. `npx @mondesirm/create-shask my-project` is the same as choosing the name and directory `my-project`.
 
 A flag wins over the environment. `SHASK_*` fills any choice you did not pass. `--yes` or `SHASK_YES=true` fills whatever is still empty. Repeat `--harness`, `--models`, and `--providers`, or pass a comma-separated list. A non-interactive terminal must set every remaining choice by flag, environment, or `--yes`.
 
@@ -77,7 +76,7 @@ node bin/create-shask.js --help
 
 Cancel any prompt with Ctrl-C. The scaffolder writes files only after the answers are complete, so a cancel leaves the target directory untouched.
 
-Provider API keys are not flags. Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` and create-shask copies the ones for the providers you selected into `.env`. The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
+Provider API keys are not flags. Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` and `@mondesirm/create-shask` copies the ones for the providers you selected into `.env`. The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
 
 ## Options
 

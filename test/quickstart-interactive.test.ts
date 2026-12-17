@@ -33,7 +33,7 @@ const choiceFlags = [
 ] as const
 
 describe('quickstart-interactive', () => {
-  it('is executable bash and launches create-shask with no preset flags', () => {
+  it('is executable bash and launches @mondesirm/create-shask with no preset flags', () => {
     expect(statSync(scriptPath).mode & 0o111).not.toBe(0)
     const syntax = spawnSync('/bin/bash', ['-n', scriptPath], { encoding: 'utf8' })
     expect(syntax.status, syntax.stderr).toBe(0)
@@ -133,7 +133,7 @@ describe('quickstart-interactive', () => {
     }
   })
 
-  it('forwards caller arguments to create-shask, including through bash -s', () => {
+  it('forwards caller arguments to @mondesirm/create-shask, including through bash -s', () => {
     const root = mkdtempSync(join(tmpdir(), 'shask-quickstart-interactive-args-'))
     try {
       const direct = runReady(root, ['my-project', '--harness', 'n8n'])

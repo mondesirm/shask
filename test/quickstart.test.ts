@@ -17,7 +17,7 @@ function writeStub(dir: string, name: string, body: string): void {
 }
 
 describe('quickstart', () => {
-  it('is executable bash and runs the documented create-shask command', () => {
+  it('is executable bash and runs the documented @mondesirm/create-shask command', () => {
     expect(statSync(scriptPath).mode & 0o111).not.toBe(0)
     const syntax = spawnSync('/bin/bash', ['-n', scriptPath], { encoding: 'utf8' })
     expect(syntax.status, syntax.stderr).toBe(0)

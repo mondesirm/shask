@@ -14,7 +14,7 @@ Do the README and changelog edits before `npm version`, using the version you ar
 
 This package is published from GitHub Actions when a `vX.Y.Z` tag is pushed. Do not run `npm publish` from a laptop.
 
-The repository secret `NPM_TOKEN` must be an automation token with permission to publish `create-shask`. The workflow requests npm provenance (`id-token: write`) and passes `--access public`.
+The repository secret `NPM_TOKEN` must be an automation token with permission to publish `@mondesirm/create-shask`. The workflow requests npm provenance (`id-token: write`) and passes `--access public`. The `setup-node` step sets the `@mondesirm` scope to `https://registry.npmjs.org`.
 
 ```bash
 npm test

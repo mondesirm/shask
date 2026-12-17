@@ -53,10 +53,15 @@ function asStringList(value: unknown): string[] | undefined {
   return undefined
 }
 
-/** Drop a leading terminator, and the `init shask` words if a wrapper left them on argv. */
+/** Drop a leading terminator, and initializer words if a wrapper left them on argv. */
 export function normalizeArgv(argv: string[]): string[] {
   let args = argv
-  if ((args[0] === 'init' || args[0] === 'create' || args[0] === 'innit') && args[1] === 'shask') {
+  const command = args[0]
+  const initializer = args[1]
+  if (
+    (command === 'init' || command === 'create' || command === 'innit') &&
+    (initializer === '@mondesirm/shask' || initializer === 'shask')
+  ) {
     args = args.slice(2)
   }
   if (args[0] === '--') args = args.slice(1)

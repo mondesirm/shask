@@ -13,8 +13,18 @@ import { ready } from './helpers.js'
 
 describe('docs', () => {
   it('checks the changelog and readme against package.json', () => {
+    const root = fileURLToPath(new URL('..', import.meta.url))
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+      name: string
+      version: string
+      bin: Record<string, string>
+    }
+    expect(pkg.name).toBe('@mondesirm/create-shask')
+    expect(pkg.version).toBe('0.3.0')
+    expect(pkg.bin['create-shask']).toBe('./bin/create-shask.js')
+    expect(pkg.bin['init-shask']).toBe('./bin/create-shask.js')
     const result = spawnSync(process.execPath, ['scripts/check-release-docs.mjs'], {
-      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      cwd: root,
       encoding: 'utf8',
     })
     expect(result.status).toBe(0)

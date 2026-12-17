@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clone create-shask, build it, and start an n8n stack with Ollama, Qdrant, Open WebUI, and the deck.
+# Clone @mondesirm/create-shask, build it, and start an n8n stack with Ollama, Qdrant, Open WebUI, and the deck.
 set -euo pipefail
 
 die() {
@@ -50,7 +50,7 @@ printf 'Cloning https://github.com/mondesirm/shask.git into %s\n' "$src"
 git clone --depth 1 https://github.com/mondesirm/shask.git "$src" </dev/null
 
 cd "$src"
-printf 'Installing dependencies and building create-shask\n'
+printf 'Installing dependencies and building @mondesirm/create-shask\n'
 npm install </dev/null
 npm run build </dev/null
 

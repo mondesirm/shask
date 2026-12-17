@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = 'create-shask'
+export const PACKAGE_NAME = '@mondesirm/create-shask'
 
 export const MAX_CHAT_MODELS = 3
 

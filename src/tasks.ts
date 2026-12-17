@@ -23,7 +23,7 @@ export function initializeGit(directory: string, env: NodeJS.ProcessEnv = proces
     return 'Initialized a git repository. No commit was created because git has no user.name and user.email.'
   }
   runCommand('git', ['add', '-A'], directory, env)
-  runCommand('git', ['commit', '-m', 'Initial commit from create-shask'], directory, env)
+  runCommand('git', ['commit', '-m', 'Initial commit from @mondesirm/create-shask'], directory, env)
   return 'Initialized a git repository and created the initial commit. .env is gitignored.'
 }
 
