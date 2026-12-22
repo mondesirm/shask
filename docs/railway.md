@@ -36,15 +36,7 @@ Apply `.railway/railway.ts` only to an empty project. The file is the desired st
 
 ## Create over SSH
 
-You do not need this repository, or a Shask project, installed on your computer. Run the SSH command in your terminal. If you have no SSH key, run `ssh-keygen -t ed25519` and connect again.
-
-```bash
-ssh agent@railway.new
-```
-
-With an SSH key that is not linked to a Railway account, that command does not open an agent. A non-interactive session returns `signup_required`. An interactive session shows a screen that tells you to connect with `ssh railway.new`. A June 2026 Railway changelog said `ssh agent@railway.new` opens a conversation with the Railway Agent. That was not the anonymous behavior checked for these docs. Behavior after the key is linked to an account was not checked.
-
-`ssh railway.new` opens a free Linux VM. No account and no card. The same key returns to the same VM. On the VM, `agent` starts the Railway Agent. Node, npm, Docker, Docker Compose, and Caddy are installed there. The VM preview URL forwards `$PORT`, which was `8080` on the VM checked for these docs. Details: [railway.com/free-vm](https://railway.com/free-vm).
+You do not need this repository, or a Shask project, installed on your computer. `ssh railway.new` opens a free Linux VM. On the VM, `agent` starts the Railway Agent. Node, npm, Docker, and Caddy are installed there. Details: [railway.com/free-vm](https://railway.com/free-vm).
 
 ```bash
 ssh railway.new
