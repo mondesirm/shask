@@ -84,4 +84,18 @@ describe('railway deploy config', () => {
     expect(readme).toContain('.railway/railway.ts')
     expect(readme).toContain('deploy/railway/docker-compose.yml')
   })
+
+  it('documents a generic Railway path and no account-specific project', () => {
+    const docs = text('../docs/railway.md')
+    const readme = text('../README.md')
+    for (const source of [docs, readme]) {
+      expect(source).not.toContain('railway.com/project/')
+      expect(source).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+    }
+    expect(docs).toContain('ssh railway.new')
+    expect(docs).toContain('railway init --name shask')
+    expect(docs).toContain('railway link')
+    expect(docs).toContain('railway config apply')
+    expect(docs).toContain('railway domain --service n8n --port 5678')
+  })
 })
