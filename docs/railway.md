@@ -36,12 +36,27 @@ Apply `.railway/railway.ts` only to an empty project. The file is the desired st
 
 ## Create over SSH
 
-`ssh railway.new` is the SSH entry point. Railway documents it as a free Linux VM: no account and no card, identified by your SSH key. The same key returns to the same VM. If you have no key, run `ssh-keygen -t ed25519` and connect again. Details: [railway.com/free-vm](https://railway.com/free-vm).
+You do not need this repository, or a Shask project, installed on your computer. Run the SSH command in your terminal. If you have no SSH key, run `ssh-keygen -t ed25519` and connect again.
 
-1. `ssh railway.new`
-2. Read the welcome message. It includes a preview URL, a build window, and a claim link. To keep the VM, open the claim link, sign up, and pick a workspace. Unclaimed boxes are deleted with their files.
-3. The VM image includes the Railway CLI. Clone this repository on that VM, or use your own machine and install the CLI in the next section.
-4. `ssh railway.new` does not create the empty project this stack needs. Create that project with the steps below. Use a project in your own workspace.
+```bash
+ssh agent@railway.new
+```
+
+With an SSH key that is not linked to a Railway account, that command does not open an agent. A non-interactive session returns `signup_required`. An interactive session shows a screen that tells you to connect with `ssh railway.new`. A June 2026 Railway changelog said `ssh agent@railway.new` opens a conversation with the Railway Agent. That was not the anonymous behavior checked for these docs. Behavior after the key is linked to an account was not checked.
+
+`ssh railway.new` opens a free Linux VM. No account and no card. The same key returns to the same VM. On the VM, `agent` starts the Railway Agent. Node, npm, Docker, Docker Compose, and Caddy are installed there. The VM preview URL forwards `$PORT`, which was `8080` on the VM checked for these docs. Details: [railway.com/free-vm](https://railway.com/free-vm).
+
+```bash
+ssh railway.new
+```
+
+On that VM, start the agent and paste this prompt:
+
+```text
+Run npm init @mondesirm/shask. Put the services behind a Caddy reverse proxy on port 8787, each service on its own path. Keep the n8n, Open WebUI, and deck URLs reachable through that proxy.
+```
+
+Read the welcome message. It includes a preview URL, a build window, and a claim link. To keep the VM, open the claim link, sign up, and pick a workspace. Unclaimed boxes are deleted with their files. This path runs the stack on the VM. It does not create the empty Railway project used by `.railway/railway.ts`. Use the next section for that project.
 
 ## Create, link, apply, domains
 
