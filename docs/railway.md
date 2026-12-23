@@ -42,7 +42,7 @@ You do not need this repository, or a Shask project, installed on your computer.
 ssh railway.new
 ```
 
-On that VM, start the agent and paste this prompt:
+In the VM terminal, type `agent`, then paste this prompt:
 
 ```text
 Run npm init @mondesirm/shask. Put the services behind a Caddy reverse proxy on port 8787, each service on its own path. Keep the n8n, Open WebUI, and deck URLs reachable through that proxy.
