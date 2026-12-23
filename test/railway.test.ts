@@ -84,4 +84,23 @@ describe('railway deploy config', () => {
     expect(readme).toContain('.railway/railway.ts')
     expect(readme).toContain('deploy/railway/docker-compose.yml')
   })
+
+  it('documents a generic Railway path and no account-specific project', () => {
+    const docs = text('../docs/railway.md')
+    const readme = text('../README.md')
+    for (const source of [docs, readme]) {
+      expect(source).not.toContain('railway.com/project/')
+      expect(source).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+    }
+    expect(docs).not.toContain('ssh agent@railway.new')
+    expect(docs).not.toContain('ssh-keygen')
+    expect(docs).toContain('ssh railway.new')
+    expect(docs).toContain('npm init @mondesirm/shask')
+    expect(docs).toContain('Caddy reverse proxy on port 8080')
+    expect(docs).toContain('Keep every chosen harness reachable through that proxy, along with Open WebUI and the deck.')
+    expect(docs).toContain('railway init --name shask')
+    expect(docs).toContain('railway link')
+    expect(docs).toContain('railway config apply')
+    expect(docs).toContain('railway domain --service n8n --port 5678')
+  })
 })
