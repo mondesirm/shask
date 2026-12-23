@@ -45,7 +45,7 @@ ssh railway.new
 In the VM terminal, type `agent`, then paste this prompt:
 
 ```text
-Run npm init @mondesirm/shask. Put the services behind a Caddy reverse proxy on port 8787, each service on its own path. Keep the n8n, Open WebUI, and deck URLs reachable through that proxy.
+Run npm init @mondesirm/shask. Put the services behind a Caddy reverse proxy on port 8080, each service on its own path. Keep the n8n, Open WebUI, and deck URLs reachable through that proxy.
 ```
 
 Read the welcome message. It includes a preview URL, a build window, and a claim link. To keep the VM, open the claim link, sign up, and pick a workspace. Unclaimed boxes are deleted with their files. This path runs the stack on the VM. It does not create the empty Railway project used by `.railway/railway.ts`. Use the next section for that project.

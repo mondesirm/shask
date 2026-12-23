@@ -96,7 +96,7 @@ describe('railway deploy config', () => {
     expect(docs).not.toContain('ssh-keygen')
     expect(docs).toContain('ssh railway.new')
     expect(docs).toContain('npm init @mondesirm/shask')
-    expect(docs).toContain('Caddy reverse proxy on port 8787')
+    expect(docs).toContain('Caddy reverse proxy on port 8080')
     expect(docs).toContain('railway init --name shask')
     expect(docs).toContain('railway link')
     expect(docs).toContain('railway config apply')
