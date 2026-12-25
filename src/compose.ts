@@ -28,6 +28,7 @@ export function composeProfiles(options: ProjectOptions): string[] {
   if (options.panel) profiles.push('panel')
   if (options.caddy) profiles.push('caddy')
   if (options.searxng) profiles.push('searxng')
+  if (options.queue) profiles.push('queue')
   return profiles
 }
 
@@ -39,6 +40,7 @@ export const ALL_COMPOSE_PROFILES = [
   'panel',
   'caddy',
   'searxng',
+  'queue',
   'cpu',
   'gpu-nvidia',
   'gpu-amd',
@@ -59,7 +61,7 @@ export function volumeAssignments(options: ProjectOptions): Array<[string, strin
   if (options.harnesses.includes('n8n')) {
     add('N8N_POSTGRES_VOLUME', 'pg-data', './data/postgres')
     add('N8N_DATA_VOLUME', 'n8n-data', './data/n8n')
-    if (options.queue) add('REDIS_VOLUME', 'redis-data', './data/redis')
+    add('REDIS_VOLUME', 'redis-data', './data/redis')
   }
   if (options.ollama) add('OLLAMA_VOLUME', 'ollama-data', './data/ollama')
   if (options.rag) add('QDRANT_VOLUME', 'qdrant-data', './data/qdrant')
@@ -108,10 +110,8 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   const services: string[] = []
   if (options.harnesses.includes('n8n')) {
     services.push(readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd())
-    if (options.queue) {
-      services.push(renderRedis().trimEnd())
-      services.push(renderN8nWorker().trimEnd())
-    }
+    services.push(renderRedis().trimEnd())
+    services.push(renderN8nWorker().trimEnd())
   }
   if (options.ollama) services.push(renderOllama(options).trimEnd())
   if (options.rag) services.push(renderQdrant(options).trimEnd())
@@ -475,7 +475,7 @@ function renderRedis(): string {
   const volume = '${REDIS_VOLUME:-redis-data}'
   return `  redis:
     image: redis:\${REDIS_VERSION:-${VERSIONS.redis}}
-    profiles: ["n8n"]
+    profiles: ["queue"]
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "\${REDIS_PASSWORD:-change-me}", "--appendonly", "yes"]
     volumes:
@@ -492,6 +492,7 @@ function renderRedis(): string {
 function renderN8nWorker(): string {
   return `  n8n-worker:
     <<: *service-n8n
+    profiles: ["queue"]
     restart: unless-stopped
     command: ["worker"]
     depends_on:

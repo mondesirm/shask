@@ -44,7 +44,7 @@ run('docker compose config', () => {
 
     const result = spawnSync(
       'docker',
-      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'nod', 'config'],
+      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'caddy', '--profile', 'searxng', '--profile', 'queue', '--profile', 'nod', 'config'],
       { cwd: directory, encoding: 'utf8' },
     )
     expect(result.status, result.stderr).toBe(0)
@@ -53,6 +53,8 @@ run('docker compose config', () => {
     expect(result.stdout).toContain('browser:')
     expect(result.stdout).toContain('workspace:')
     expect(result.stdout).toContain('runtime:')
+    expect(result.stdout).toContain('redis:')
+    expect(result.stdout).toContain('n8n-worker:')
     expect(result.stdout).toContain('name: ci-stack')
   })
 })

@@ -206,7 +206,6 @@ describe('generateProject', () => {
     expect(compose).toContain('profiles: ["gpu-amd"]')
     expect(compose).not.toContain('nod:')
     expect(compose).not.toContain('\n  caddy:')
-    expect(compose).not.toContain('\n  redis:')
 
     const env = readFileSync(join(directory, '.env'), 'utf8')
     const example = readFileSync(join(directory, '.env.example'), 'utf8')
