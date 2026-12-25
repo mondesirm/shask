@@ -1,3 +1,4 @@
+import { renderBanner } from './banner.js'
 import { PACKAGE_NAME } from './catalog.js'
 import { helpText, helpUsesColor } from './help.js'
 import { parseArgs } from './args.js'
@@ -47,6 +48,8 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
   }
 
   const io = deps.io ?? createClackPromptIO()
+  const tty = deps.isTTY ?? Boolean(process.stdout.isTTY)
+  console.log(renderBanner({ color: helpUsesColor({ colorFlag: flags.color, env, isTTY: tty }) }).trimEnd())
   io.intro(`${PACKAGE_NAME} ${packageVersion()}`)
   try {
     const prereqs = deps.prereqs ?? detectPrereqs()

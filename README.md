@@ -53,7 +53,7 @@ The scaffolder itself only needs Node. Docker is checked before an optional auto
 
 ## Usage
 
-`npm init @mondesirm/shask`, `npm create @mondesirm/shask`, and `npm innit @mondesirm/shask` run this package. npm looks up `@mondesirm/create-shask`, which is also what `npx @mondesirm/create-shask` runs. Installing the package adds the `create-shask` and `init-shask` commands.
+`npm init @mondesirm/shask`, `npm create @mondesirm/shask`, and `npm innit @mondesirm/shask` run this package. npm looks up `@mondesirm/create-shask`, which is also what `npx @mondesirm/create-shask` runs. Installing the package adds the `create-shask` and `init-shask` commands. Each of those starts with the SHASK banner and the line `Self-hosted AI Starter Kit`.
 
 Put `@mondesirm/create-shask` flags after `--` so npm forwards them. Flags before `--` belong to npm. `npm init @mondesirm/shask -y` is npm's own yes, and `@mondesirm/create-shask` treats that as `--yes` too.
 
