@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SearXNG stays on with n8n by default, matching the previous stack. `--searxng` / `--no-searxng` records that choice. It requires n8n.
 - Generated n8n credentials are named Local Ollama and Local Qdrant. SearXNG adds Local Searxng. Queue mode adds Local Redis.
 - Those choices are flags, `SHASK_*` environment defaults, and `.env` keys.
+- Queue-mode Redis and the n8n worker stay on the n8n profile and are written only when queue mode is on, so `docker compose config` succeeds for both the default stack and queue mode.
 
 ## [0.3.0] - 2026-12-14
 

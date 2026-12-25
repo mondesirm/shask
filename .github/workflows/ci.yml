@@ -34,10 +34,11 @@ jobs:
           docker compose --project-directory /tmp/shask-ci config --quiet
           docker compose --project-directory /tmp/shask-ci config | grep -q 'panel:'
           docker compose --project-directory /tmp/shask-ci config | grep -q 'caddy:'
-          docker compose --project-directory /tmp/shask-ci --profile queue config | grep -q 'redis:'
+          docker compose --project-directory /tmp/shask-ci config | grep -q 'redis:'
+          docker compose --project-directory /tmp/shask-ci config | grep -q 'n8n-worker:'
           docker compose --project-directory /tmp/shask-ci config | grep -q 'searxng:'
           docker compose --project-directory /tmp/shask-ci \
-            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile panel --profile caddy --profile searxng --profile queue --profile nod \
+            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile panel --profile caddy --profile searxng --profile nod \
             config | grep -q 'nod-browser'
           node bin/create-shask.js /tmp/shask-ci-default --yes --no-git --no-setup --no-start \
             --name ci-default --force
