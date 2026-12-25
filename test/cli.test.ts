@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 
 import { helpText } from '../src/args.js'
+import { BANNER_ART, BANNER_SUBHEADER } from '../src/banner.js'
 import { main } from '../src/cli.js'
 import { FLAG_DOCS } from '../src/catalog.js'
 import { initializeGit } from '../src/tasks.js'
@@ -53,8 +54,35 @@ describe('cli', () => {
       expect(await main(['--help'])).toBe(0)
       expect(logs.join('\n')).toContain('0.3.0')
       expect(logs.join('\n')).toContain('--harness')
+      expect(logs[0]).toBe('0.3.0')
+      expect(logs.join('\n')).toContain(BANNER_ART[0])
+      expect(logs.join('\n')).toContain(BANNER_SUBHEADER)
     } finally {
       spy.mockRestore()
+    }
+  })
+
+  it('prints the SHASK banner and Self-hosted AI Starter Kit before scaffolding', async () => {
+    const logs: string[] = []
+    const spy = vi.spyOn(console, 'log').mockImplementation((message?: unknown) => {
+      logs.push(String(message))
+    })
+    const cwd = mkdtempSync(join(tmpdir(), 'shask-banner-'))
+    try {
+      const code = await main(['--yes', '--no-git', '--no-setup', '--no-start', '--name', 'demo', '--dir', 'demo'], {
+        cwd,
+        isTTY: false,
+        isPortFree: async () => true,
+        prereqs: ready,
+      })
+      expect(code).toBe(0)
+      const output = logs.join('\n')
+      expect(output.startsWith(`\n${BANNER_ART.join('\n')}\n\n${BANNER_SUBHEADER}`)).toBe(true)
+      expect(output).toContain(BANNER_SUBHEADER)
+      for (const line of BANNER_ART) expect(output).toContain(line)
+    } finally {
+      spy.mockRestore()
+      rmSync(cwd, { recursive: true, force: true })
     }
   })
 

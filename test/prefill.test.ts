@@ -151,6 +151,9 @@ describe('help layout', () => {
     for (const heading of ['Usage', 'Project', 'Stack', 'Network', 'Files', 'Info', 'Provider keys']) {
       expect(plain).toContain(heading)
     }
+    expect(plain).toContain('███████╗██╗  ██╗ █████╗ ███████╗██╗  ██╗')
+    expect(plain).toContain('Self-hosted AI Starter Kit')
+    expect(plain.indexOf('Self-hosted AI Starter Kit')).toBeGreaterThan(plain.indexOf('███████╗██╗  ██╗ █████╗ ███████╗██╗  ██╗'))
     expect(plain).toContain('npm init @mondesirm/shask --')
     expect(plain).toContain('npx @mondesirm/create-shask')
     expect(plain).toContain('npm innit @mondesirm/shask')

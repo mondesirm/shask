@@ -1,3 +1,4 @@
+import { renderBanner } from './banner.js'
 import { CLI_OPTIONS, flagLabel, type CliCategory } from './cli-spec.js'
 import { providerEnv, PROVIDERS } from './catalog.js'
 import { packageVersion } from './paths.js'
@@ -29,6 +30,8 @@ export function helpText(options?: { color?: boolean; version?: string }): strin
   const width = Math.max(...labels.map((label) => label.length))
   const lines: string[] = []
 
+  lines.push(renderBanner({ color }).trimEnd())
+  lines.push('')
   lines.push(paint(`@mondesirm/create-shask ${version}`, '1', color))
   lines.push('')
   lines.push('Scaffold a local Shask stack. npm init @mondesirm/shask and npx @mondesirm/create-shask run this program.')

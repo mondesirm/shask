@@ -1,5 +1,6 @@
 export { PACKAGE_NAME, HARNESSES, CHAT_MODELS, EMBEDDING_MODELS, PROVIDERS, MAX_CHAT_MODELS } from './catalog.js'
 export { parseArgs, helpText } from './args.js'
+export { BANNER_ART, BANNER_SUBHEADER, renderBanner } from './banner.js'
 export { generateProject, publicConfig } from './generate.js'
 export { renderCompose } from './compose.js'
 export { renderEnv, exampleValues, pullModelList } from './envfile.js'
