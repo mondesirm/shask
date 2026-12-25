@@ -26,6 +26,8 @@ export function composeProfiles(options: ProjectOptions): string[] {
   if (options.rag) profiles.push('qdrant')
   if (options.webui) profiles.push('webui')
   if (options.panel) profiles.push('panel')
+  if (options.caddy) profiles.push('caddy')
+  if (options.searxng) profiles.push('searxng')
   return profiles
 }
 
@@ -35,6 +37,8 @@ export const ALL_COMPOSE_PROFILES = [
   'qdrant',
   'webui',
   'panel',
+  'caddy',
+  'searxng',
   'cpu',
   'gpu-nvidia',
   'gpu-amd',
@@ -55,6 +59,7 @@ export function volumeAssignments(options: ProjectOptions): Array<[string, strin
   if (options.harnesses.includes('n8n')) {
     add('N8N_POSTGRES_VOLUME', 'pg-data', './data/postgres')
     add('N8N_DATA_VOLUME', 'n8n-data', './data/n8n')
+    if (options.queue) add('REDIS_VOLUME', 'redis-data', './data/redis')
   }
   if (options.ollama) add('OLLAMA_VOLUME', 'ollama-data', './data/ollama')
   if (options.rag) add('QDRANT_VOLUME', 'qdrant-data', './data/qdrant')
@@ -87,6 +92,9 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   chunks.push(`# Qdrant: ${options.rag ? 'on' : 'off'}`)
   chunks.push(`# Open WebUI: ${options.webui ? 'on' : 'off'}`)
   chunks.push(`# Deck: ${options.panel ? 'on' : 'off'}`)
+  chunks.push(`# Caddy: ${options.caddy ? 'on' : 'off'}`)
+  chunks.push(`# n8n queue: ${options.queue ? 'on' : 'off'}`)
+  chunks.push(`# SearXNG: ${options.searxng ? 'on' : 'off'}`)
   const profiles = composeProfiles(options)
   chunks.push(`# Profiles in COMPOSE_PROFILES: ${profiles.length > 0 ? profiles.join(', ') : 'none'}`)
   chunks.push(`name: \${COMPOSE_PROJECT_NAME:-${composeProjectName(options.name)}}`)
@@ -100,13 +108,19 @@ export function renderCompose(options: ProjectOptions, version: string): string 
   const services: string[] = []
   if (options.harnesses.includes('n8n')) {
     services.push(readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd())
+    if (options.queue) {
+      services.push(renderRedis().trimEnd())
+      services.push(renderN8nWorker().trimEnd())
+    }
   }
   if (options.ollama) services.push(renderOllama(options).trimEnd())
   if (options.rag) services.push(renderQdrant(options).trimEnd())
+  if (options.searxng) services.push(renderSearxng().trimEnd())
   if (options.harnesses.includes('hermes')) services.push(renderHermes(options).trimEnd())
   if (options.webui) services.push(renderWebui(options).trimEnd())
   if (options.harnesses.includes('nod')) services.push(renderNod(options).trimEnd())
   if (options.panel) services.push(renderPanel(options).trimEnd())
+  if (options.caddy) services.push(renderCaddy(options).trimEnd())
 
   chunks.push('services:')
   chunks.push(services.join('\n\n'))
@@ -219,6 +233,29 @@ function renderQdrant(_options: ProjectOptions): string {
       timeout: 5s
       retries: 10
       start_period: 10s`
+}
+
+function renderSearxng(): string {
+  return `  searxng:
+    image: searxng/searxng:\${SEARXNG_VERSION:-${VERSIONS.searxng}}
+    profiles: ["searxng"]
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: \${SEARXNG_SECRET:-change-me-to-a-unique-secret}
+    ports:
+      - \${BIND_ADDRESS:-127.0.0.1}:\${SEARXNG_PORT:-8081}:8080
+    volumes:
+      - ./n8n/searxng-settings.yml:/etc/searxng/settings.yml:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s`
 }
 
 function renderHermes(options: ProjectOptions): string {
@@ -432,6 +469,64 @@ function renderNod(options: ProjectOptions): string {
       timeout: 6s
       retries: 10
       start_period: 60s`
+}
+
+function renderRedis(): string {
+  const volume = '${REDIS_VOLUME:-redis-data}'
+  return `  redis:
+    image: redis:\${REDIS_VERSION:-${VERSIONS.redis}}
+    profiles: ["n8n"]
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "\${REDIS_PASSWORD:-change-me}", "--appendonly", "yes"]
+    volumes:
+      - ${volume}:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \\"$$REDIS_PASSWORD\\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: \${REDIS_PASSWORD:-change-me}`
+}
+
+function renderN8nWorker(): string {
+  return `  n8n-worker:
+    <<: *service-n8n
+    restart: unless-stopped
+    command: ["worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      n8n:
+        condition: service_healthy
+    volumes:
+      - \${N8N_DATA_VOLUME:-n8n-data}:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s`
+}
+
+function renderCaddy(options: ProjectOptions): string {
+  const networks = options.harnesses.includes('nod') ? '    networks: [default, nod-outbound]\n' : ''
+  return `  caddy:
+    image: caddy:\${CADDY_VERSION:-${VERSIONS.caddy}}
+    profiles: ["caddy"]
+    restart: unless-stopped
+    ports:
+      - \${BIND_ADDRESS:-127.0.0.1}:\${CADDY_PORT:-8080}:8080
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+${networks}    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s`
 }
 
 function renderPanel(options: ProjectOptions): string {

@@ -65,6 +65,9 @@ describe('collectOptions', () => {
       embedding: 'nomic-embed-text',
       webui: false,
       panel: false,
+      caddy: false,
+      queue: false,
+      searxng: false,
       namedVolumes: true,
       git: false,
       install: false,
@@ -202,6 +205,8 @@ describe('generateProject', () => {
     expect(compose).toContain('driver: nvidia')
     expect(compose).toContain('profiles: ["gpu-amd"]')
     expect(compose).not.toContain('nod:')
+    expect(compose).not.toContain('\n  caddy:')
+    expect(compose).not.toContain('\n  redis:')
 
     const env = readFileSync(join(directory, '.env'), 'utf8')
     const example = readFileSync(join(directory, '.env.example'), 'utf8')

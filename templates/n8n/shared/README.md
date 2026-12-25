@@ -10,4 +10,4 @@ This directory is mounted into the n8n container at `/data/shared`.
 
 Demo credentials are encrypted with `N8N_ENCRYPTION_KEY=super-secret-key`.
 `scripts/gen-secrets.sh` keeps that key unless you pass `--rotate-encryption-key`.
-Rotating it means recreating the Ollama and Qdrant credentials in the n8n UI.
+Rotating it means recreating the Local Ollama, Local Qdrant, Local Searxng, and Local Redis credentials in the n8n UI.

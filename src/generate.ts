@@ -10,6 +10,8 @@ import { renderProjectReadme } from './project-readme.js'
 import { renderHermesConfig } from './hermes-config.js'
 import { createSecretValues, renderCheckScript, renderGenSecretsScript, renderSetupHermesScript, renderSetupNodScript } from './secrets.js'
 import { renderSummary, upScript } from './summary.js'
+import { renderCaddyfile } from './caddy.js'
+import { n8nCredentials, renderN8nCredential } from './n8n-credentials.js'
 import type { ProjectOptions } from './types.js'
 
 export interface GenerateResult {
@@ -59,8 +61,17 @@ export function generateProject(
   }
   if (options.harnesses.includes('n8n')) {
     cpSync(join(templatesRoot(), 'n8n', 'shared'), join(directory, 'n8n', 'shared'), { recursive: true })
-    cpSync(join(templatesRoot(), 'n8n', 'searxng-settings.yml'), join(directory, 'n8n', 'searxng-settings.yml'))
-    files.push('n8n/shared/', 'n8n/searxng-settings.yml')
+    files.push('n8n/shared/')
+    for (const credential of n8nCredentials(options, secrets.REDIS_PASSWORD ?? '')) {
+      write(`n8n/shared/credentials/${credential.id}.json`, renderN8nCredential(credential))
+    }
+    if (options.searxng) {
+      cpSync(join(templatesRoot(), 'n8n', 'searxng-settings.yml'), join(directory, 'n8n', 'searxng-settings.yml'))
+      files.push('n8n/searxng-settings.yml')
+    }
+  }
+  if (options.caddy) {
+    write('caddy/Caddyfile', renderCaddyfile(options))
   }
   if (options.panel) {
     write('panel/services.json', renderDeckCatalog(options))
@@ -181,6 +192,9 @@ export function publicConfig(options: ProjectOptions, version: string): Record<s
     embedding: options.embedding,
     webui: options.webui,
     panel: options.panel,
+    caddy: options.caddy,
+    queue: options.queue,
+    searxng: options.searxng,
     bindAddress: options.bindAddress,
     ports: options.ports,
     namedVolumes: options.namedVolumes,

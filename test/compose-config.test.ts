@@ -17,6 +17,9 @@ run('docker compose config', () => {
         harnesses: ['n8n', 'hermes', 'nod'],
         webui: true,
         panel: true,
+        caddy: true,
+        queue: true,
+        searxng: true,
         gpu: 'cpu',
         providers: ['openai'],
         namedVolumes: true,
@@ -34,6 +37,9 @@ run('docker compose config', () => {
     expect(selected.stdout).toContain('qdrant:')
     expect(selected.stdout).toContain('open-webui:')
     expect(selected.stdout).toContain('panel:')
+    expect(selected.stdout).toContain('caddy:')
+    expect(selected.stdout).toContain('redis:')
+    expect(selected.stdout).toContain('searxng:')
     expect(selected.stdout).not.toContain('\n  nod:')
 
     const result = spawnSync(

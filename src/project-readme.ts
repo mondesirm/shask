@@ -13,7 +13,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   lines.push('## What this project runs')
   lines.push('')
   if (options.harnesses.includes('n8n')) {
-    lines.push('- **n8n** for low-code workflows, with Postgres, task runners, SearXNG, and the demo import.')
+    lines.push('- **n8n** for low-code workflows, with Postgres, task runners, and the demo import.')
   }
   if (options.harnesses.includes('hermes')) {
     lines.push('- **Hermes** gateway (`nousresearch/hermes-agent`) with an OpenAI-compatible API.')
@@ -32,6 +32,15 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   }
   if (options.panel) {
     lines.push('- **Deck**, a web control panel for the services in this project.')
+  }
+  if (options.searxng) {
+    lines.push('- **SearXNG** search for n8n.')
+  }
+  if (options.caddy) {
+    lines.push('- **Caddy**, one entry point for the selected services.')
+  }
+  if (options.queue) {
+    lines.push('- **Redis** and an n8n worker for queue mode.')
   }
   lines.push('')
   lines.push('## Prerequisites')
@@ -64,7 +73,9 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     options.ollama ||
     options.rag ||
     options.webui ||
-    options.panel
+    options.panel ||
+    options.caddy ||
+    options.searxng
   ) {
     lines.push(runScript(options.packageManager, 'up'))
   }
@@ -85,6 +96,20 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     const note = endpoint.name === 'nod' ? ' (after `npm run setup:nod`)' : ''
     const label = endpoint.name === 'panel' ? 'deck' : endpoint.name
     lines.push(`| ${label} | ${endpoint.url}${note} |`)
+  }
+  if (options.caddy) {
+    for (const route of [
+      options.harnesses.includes('n8n') ? 'n8n' : '',
+      options.ollama ? 'ollama' : '',
+      options.rag ? 'qdrant' : '',
+      options.searxng ? 'searxng' : '',
+      options.harnesses.includes('hermes') ? 'hermes' : '',
+      options.harnesses.includes('nod') ? 'nod' : '',
+      options.webui ? 'webui' : '',
+      options.panel ? 'panel' : '',
+    ].filter(Boolean)) {
+      lines.push(`| ${route} via Caddy | http://127.0.0.1:${options.ports.caddy}/${route} |`)
+    }
   }
   lines.push('')
   lines.push(`Unauthenticated services bind to \`${options.bindAddress}\`. n8n, when selected, is published on all interfaces so the editor is reachable.`)
@@ -115,6 +140,9 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push(`Open the editor at http://localhost:${options.ports.n8n}/ and the demo workflow at http://localhost:${options.ports.n8n}/workflow/srOnR8PAY3u4RSwb.`)
     lines.push('')
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
+    lines.push('Imported credential names: Local Ollama and Local Qdrant.')
+    if (options.searxng) lines.push('SearXNG adds the Local Searxng credential.')
+    if (options.queue) lines.push('Queue mode adds Redis, an n8n worker, and the Local Redis credential.')
     lines.push(`\`${runScript(options.packageManager, 'secrets')}\` keeps that key. \`./scripts/gen-secrets.sh --rotate-encryption-key\` replaces it and the demo credentials stop decrypting.`)
     lines.push('')
     lines.push('The sandbox runner is privileged Docker-in-Docker for local learning. Do not publish its ports.')
@@ -178,7 +206,18 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push('Databases, models, and uploads are bind-mounted under `./data`. That directory is gitignored.')
   }
   lines.push('')
-  lines.push('This stack is for local learning. It is not a production deployment: there is no TLS proxy, and the n8n sandbox is privileged.')
+  if (options.caddy) {
+    lines.push('## Caddy')
+    lines.push('')
+    lines.push(`Caddy listens on http://127.0.0.1:${options.ports.caddy}. Each selected service is on its own path, such as \`/n8n\` or \`/qdrant\`.`)
+    lines.push('The per-service host ports stay published as well.')
+    lines.push('')
+  }
+  lines.push(
+    options.caddy
+      ? 'This stack is for local learning. Caddy serves HTTP on the chosen port. The n8n sandbox is privileged.'
+      : 'This stack is for local learning. It is not a production deployment: there is no TLS proxy, and the n8n sandbox is privileged.',
+  )
   lines.push('')
   return lines.join('\n')
 }

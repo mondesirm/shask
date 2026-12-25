@@ -129,6 +129,8 @@ export const DEFAULT_PORTS = {
   nod: 4310,
   webui: 3000,
   panel: 8787,
+  caddy: 8080,
+  searxng: 8081,
 } as const
 
 export type PortName = keyof typeof DEFAULT_PORTS
@@ -146,6 +148,8 @@ export const VERSIONS = {
   nodPostgres: '17-alpine',
   hermes: 'latest',
   openWebui: 'main',
+  caddy: '2.10.2-alpine',
+  redis: '7.4.7-alpine',
 } as const
 
 export const DEMO_ENCRYPTION_KEY = 'super-secret-key'

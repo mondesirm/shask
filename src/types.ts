@@ -17,6 +17,12 @@ export interface ProjectOptions {
   webui: boolean
   /** Web control panel for the selected services. Default off. */
   panel: boolean
+  /** Caddy reverse proxy. One host port for the selected services. Default off. */
+  caddy: boolean
+  /** n8n queue mode with Redis and a worker. Only valid when n8n is selected. Default off. */
+  queue: boolean
+  /** SearXNG search for n8n. Only valid when n8n is selected. Default off. */
+  searxng: boolean
   bindAddress: string
   ports: Record<PortName, number>
   /** True uses named volumes. False uses bind mounts under ./data. */
