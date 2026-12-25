@@ -107,7 +107,7 @@ export function renderCompose(options: ProjectOptions, version: string): string 
 
   const services: string[] = []
   if (options.harnesses.includes('n8n')) {
-    services.push(readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd())
+    services.push(n8nServices(options.queue))
     if (options.queue) {
       services.push(renderRedis().trimEnd())
       services.push(renderN8nWorker().trimEnd())
@@ -469,6 +469,12 @@ function renderNod(options: ProjectOptions): string {
       timeout: 6s
       retries: 10
       start_period: 60s`
+}
+
+function n8nServices(queue: boolean): string {
+  const text = readFileSync(join(templatesRoot(), 'n8n', 'services.yml'), 'utf8').trimEnd()
+  if (queue) return text
+  return text.replace(/\n      redis:\n        condition: service_healthy\n        required: false/g, '')
 }
 
 function renderRedis(): string {

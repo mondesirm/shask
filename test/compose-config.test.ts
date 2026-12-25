@@ -57,4 +57,14 @@ run('docker compose config', () => {
     expect(result.stdout).toContain('n8n-worker:')
     expect(result.stdout).toContain('name: ci-stack')
   })
+
+  it('accepts a default generated project without Redis', () => {
+    const directory = tempDir()
+    generateProject(sample({ directory, name: 'ci-default', queue: false }), '0.3.0', () => 'd'.repeat(64))
+    const result = spawnSync('docker', ['compose', 'config', '--quiet'], {
+      cwd: directory,
+      encoding: 'utf8',
+    })
+    expect(result.status, result.stderr).toBe(0)
+  })
 })
