@@ -41,6 +41,7 @@ describe('prompt choices are kept', () => {
       false,
       false,
       true,
+      'ollama',
       ['llama3.2:3b', 'mistral:7b'],
       'amd',
       true,

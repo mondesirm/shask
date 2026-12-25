@@ -12,6 +12,7 @@ import { createSecretValues, renderCheckScript, renderGenSecretsScript, renderSe
 import { renderSummary, upScript } from './summary.js'
 import { renderCaddyfile } from './caddy.js'
 import { n8nCredentials, renderN8nCredential } from './n8n-credentials.js'
+import { usesVllm, vllmModelId } from './catalog.js'
 import type { ProjectOptions } from './types.js'
 
 export interface GenerateResult {
@@ -68,6 +69,9 @@ export function generateProject(
     if (options.searxng) {
       cpSync(join(templatesRoot(), 'n8n', 'searxng-settings.yml'), join(directory, 'n8n', 'searxng-settings.yml'))
       files.push('n8n/searxng-settings.yml')
+    }
+    if (usesVllm(options)) {
+      write('n8n/shared/workflows/srOnR8PAY3u4RSwb.json', renderVllmDemoWorkflow(options))
     }
   }
   if (options.caddy) {
@@ -179,12 +183,44 @@ function nodReadme(): string {
 `
 }
 
+function renderVllmDemoWorkflow(options: ProjectOptions): string {
+  const workflow = JSON.parse(
+    readFileSync(join(templatesRoot(), 'n8n', 'shared', 'workflows', 'srOnR8PAY3u4RSwb.json'), 'utf8'),
+  ) as {
+    nodes: Array<Record<string, unknown>>
+    connections: Record<string, unknown>
+  }
+  const model = vllmModelId(options.models[0] ?? 'Qwen/Qwen3-0.6B')
+  workflow.nodes = workflow.nodes.map((node) => {
+    if (node.name !== 'Ollama Chat Model') return node
+    return {
+      ...node,
+      name: 'vLLM Chat Model',
+      type: '@n8n/n8n-nodes-langchain.lmChatOpenAi',
+      parameters: { model, options: {} },
+      credentials: {
+        openAiApi: {
+          id: 'xHuYe0MDGOs9IpBW',
+          name: 'Local vLLM',
+        },
+      },
+    }
+  })
+  const connections = workflow.connections as Record<string, unknown>
+  if (connections['Ollama Chat Model']) {
+    connections['vLLM Chat Model'] = connections['Ollama Chat Model']
+    delete connections['Ollama Chat Model']
+  }
+  return `${JSON.stringify(workflow, null, 2)}\n`
+}
+
 export function publicConfig(options: ProjectOptions, version: string): Record<string, unknown> {
   return {
     createdWith: `@mondesirm/create-shask@${version}`,
     name: options.name,
     harnesses: options.harnesses,
     ollama: options.ollama,
+    serve: options.ollama ? options.serve : null,
     models: options.models,
     gpu: options.ollama ? options.gpu : null,
     providers: options.providers,

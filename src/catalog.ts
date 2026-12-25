@@ -117,6 +117,23 @@ export const GPU_MODES = [
 
 export type GpuMode = (typeof GPU_MODES)[number]['id']
 
+export const SERVE_BACKENDS = [
+  { id: 'ollama', label: 'Ollama', hint: 'Default. Pulls models into the Ollama library' },
+  { id: 'vllm', label: 'vLLM', hint: 'OpenAI-compatible server. Better when several people share the stack' },
+] as const
+
+export type ServeBackend = (typeof SERVE_BACKENDS)[number]['id']
+
+/** Catalog ids mapped to Hugging Face ids that vLLM can load. */
+export const VLLM_MODEL_IDS: Record<string, string> = {
+  'llama3.2:3b': 'meta-llama/Llama-3.2-3B-Instruct',
+  'llama3.1:8b': 'meta-llama/Llama-3.1-8B-Instruct',
+  'qwen3:8b': 'Qwen/Qwen3-8B',
+  'gemma3:4b': 'google/gemma-3-4b-it',
+  'deepseek-r1:8b': 'deepseek-ai/DeepSeek-R1-Distill-Llama-8B',
+  'mistral:7b': 'mistralai/Mistral-7B-Instruct-v0.3',
+}
+
 export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const
 
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number]
@@ -124,6 +141,7 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number]
 export const DEFAULT_PORTS = {
   n8n: 5678,
   ollama: 11434,
+  vllm: 8000,
   qdrant: 6333,
   hermes: 8642,
   nod: 4310,
@@ -142,6 +160,7 @@ export const VERSIONS = {
   n8nSandbox: '1.8.1',
   ollama: '0.40.17',
   ollamaRocm: '0.40.17-rocm',
+  vllm: 'v0.36.0',
   qdrant: 'v1.20.2',
   searxng: '2026.11.23-a7163d091',
   postgres: '18-alpine',
@@ -162,6 +181,22 @@ export function harnessIds(): Harness[] {
 
 export function chatModelIds(): string[] {
   return CHAT_MODELS.map((item) => item.id)
+}
+
+export function isHuggingFaceModelId(value: string): boolean {
+  return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._/-]+$/.test(value)
+}
+
+export function vllmModelId(value: string): string {
+  return VLLM_MODEL_IDS[value] ?? value
+}
+
+export function usesVllm(options: { ollama: boolean; serve?: ServeBackend }): boolean {
+  return options.ollama && options.serve === 'vllm'
+}
+
+export function usesOllama(options: { ollama: boolean; serve?: ServeBackend }): boolean {
+  return options.ollama && options.serve !== 'vllm'
 }
 
 export function embeddingModelIds(): string[] {

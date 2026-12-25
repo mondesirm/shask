@@ -1,4 +1,4 @@
-import { HERMES_PROVIDER_DEFAULTS } from './catalog.js'
+import { HERMES_PROVIDER_DEFAULTS, usesVllm, vllmModelId } from './catalog.js'
 import type { ProjectOptions } from './types.js'
 
 export interface HermesModelConfig {
@@ -11,10 +11,18 @@ export interface HermesModelConfig {
 }
 
 export function hermesModelConfig(
-  options: Pick<ProjectOptions, 'ollama' | 'models' | 'providers'>,
+  options: Pick<ProjectOptions, 'ollama' | 'serve' | 'models' | 'providers'>,
 ): HermesModelConfig | null {
   const firstModel = options.models[0]
   if (options.ollama && firstModel) {
+    if (usesVllm(options)) {
+      return {
+        provider: 'custom',
+        model: vllmModelId(firstModel),
+        baseUrl: 'http://vllm:8000/v1',
+        apiKey: 'none',
+      }
+    }
     return {
       provider: 'custom',
       model: firstModel,
@@ -61,12 +69,12 @@ export function renderHermesConfig(options: ProjectOptions): string {
     if (model.keyEnv) lines.push(`  key_env: ${yamlString(model.keyEnv)}`)
   } else {
     lines.push('# No chat model was selected. The API server still starts.')
-    lines.push('# Pick Ollama or a provider and scaffold again, or set model.provider here.')
+    lines.push('# Pick a local model server or a provider and scaffold again, or set model.provider here.')
   }
   if (options.providers.length > 0) {
     lines.push(`# Selected providers: ${options.providers.join(', ')}. Their keys are in .env.`)
   }
-  if (options.ollama && options.models.length === 0) {
+  if (options.ollama && options.serve !== 'vllm' && options.models.length === 0) {
     lines.push('# Ollama is enabled and OLLAMA_CHAT_MODELS is empty, so no local model was pinned.')
   }
   lines.push('')

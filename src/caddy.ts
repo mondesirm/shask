@@ -8,7 +8,8 @@ interface Route {
 function routes(options: ProjectOptions): Route[] {
   const list: Route[] = []
   if (options.harnesses.includes('n8n')) list.push({ path: 'n8n', upstream: 'n8n:5678' })
-  if (options.ollama) list.push({ path: 'ollama', upstream: 'ollama:11434' })
+  if (options.ollama && options.serve === 'vllm') list.push({ path: 'vllm', upstream: 'vllm:8000' })
+  else if (options.ollama) list.push({ path: 'ollama', upstream: 'ollama:11434' })
   if (options.rag) list.push({ path: 'qdrant', upstream: 'qdrant:6333' })
   if (options.searxng) list.push({ path: 'searxng', upstream: 'searxng:8080' })
   if (options.harnesses.includes('hermes')) {

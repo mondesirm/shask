@@ -10,11 +10,13 @@ import {
   MAX_CHAT_MODELS,
   PACKAGE_MANAGERS,
   PROVIDERS,
+  SERVE_BACKENDS,
   providerEnv,
   type GpuMode,
   type Harness,
   type PackageManager,
   type PortName,
+  type ServeBackend,
 } from './catalog.js'
 import type { Flags } from './args.js'
 import { detectPackageManager, type Prereqs } from './prereqs.js'
@@ -29,6 +31,7 @@ import {
   validatePort,
   validateProjectName,
   validateProviders,
+  validateServe,
   validateUniquePorts,
 } from './validate.js'
 
@@ -226,8 +229,29 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     if (flags.yes) ollama = true
     else if (!canPrompt) needFlag('--ollama or --no-ollama')
     else {
-      ollama = take(await io.confirm({ message: 'Run a self-hosted LLM with the Ollama image?', initialValue: true }))
+      ollama = take(await io.confirm({ message: 'Run a self-hosted LLM?', initialValue: true }))
     }
+  }
+
+  let serve: ServeBackend = 'ollama'
+  if (ollama) {
+    if (flags.serve !== undefined) {
+      const serveError = validateServe(flags.serve)
+      if (serveError) throw new Error(serveError)
+      serve = flags.serve as ServeBackend
+    } else if (flags.yes) serve = 'ollama'
+    else if (!canPrompt) needFlag('--serve')
+    else {
+      serve = take(
+        await io.select({
+          message: 'Model server',
+          initialValue: 'ollama',
+          options: SERVE_BACKENDS.map((item) => ({ value: item.id, label: item.label, hint: item.hint })),
+        }),
+      )
+    }
+  } else if (flags.serve !== undefined && flags.serve !== 'ollama') {
+    throw new Error('--serve applies when a local model server is enabled.')
   }
 
   let models: string[] = []
@@ -238,18 +262,19 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       models = take(
         await io.multiselect({
-          message: `Models to pull (0–${MAX_CHAT_MODELS})`,
-          required: false,
+          message: serve === 'vllm' ? `Models to serve (1–${MAX_CHAT_MODELS})` : `Models to pull (0–${MAX_CHAT_MODELS})`,
+          required: serve === 'vllm',
           initialValues: ['llama3.2:3b'],
           options: CHAT_MODELS.map((item) => ({ value: item.id, label: item.id, hint: item.hint })),
-          validate: (value) => validateModels(value),
+          validate: (value) => validateModels(value, serve),
         }),
       )
     }
-    const modelError = validateModels(models)
+    const modelError = validateModels(models, serve)
     if (modelError) throw new Error(modelError)
+    if (serve === 'vllm' && models.length === 0) throw new Error('vLLM needs a chat model')
   } else if (flags.models && flags.models.length > 0) {
-    throw new Error('Chat models require Ollama. Drop --models or allow Ollama.')
+    throw new Error('Chat models require a local model server. Drop --models or allow the server.')
   }
 
   let gpu: GpuMode = 'cpu'
@@ -264,14 +289,14 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       gpu = take(
         await io.select({
-          message: 'Ollama hardware',
+          message: 'Model server hardware',
           initialValue: 'cpu',
           options: GPU_MODES.map((item) => ({ value: item.id, label: item.label, hint: item.hint })),
         }),
       )
     }
   } else if (flags.gpu !== undefined) {
-    throw new Error('--gpu applies when Ollama is enabled.')
+    throw new Error('--gpu applies when a local model server is enabled.')
   }
 
   let providers = flags.providers
@@ -344,7 +369,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   }
 
   let embedding: string | null = null
-  if (rag && ollama) {
+  if (rag && ollama && serve !== 'vllm') {
     if (flags.embedding !== undefined) {
       embedding = flags.embedding === 'none' ? null : flags.embedding
     } else if (flags.yes) embedding = 'nomic-embed-text'
@@ -374,13 +399,13 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       webui = take(
         await io.confirm({
-          message: 'Add Open WebUI in front of Ollama?',
+          message: serve === 'vllm' ? 'Add Open WebUI in front of vLLM?' : 'Add Open WebUI in front of Ollama?',
           initialValue: false,
         }),
       )
     }
   } else if (flags.webui) {
-    throw new Error('Open WebUI requires Ollama.')
+    throw new Error('Open WebUI requires a local model server.')
   }
 
   let panel = flags.panel
@@ -418,7 +443,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       bindAddress = take(
         await io.text({
-          message: 'Bind address for Ollama, Qdrant, Hermes, Nod, Open WebUI, the deck, and Caddy',
+          message: 'Bind address for the model server, Qdrant, Hermes, Nod, Open WebUI, the deck, and Caddy',
           initialValue: DEFAULT_BIND_ADDRESS,
           defaultValue: DEFAULT_BIND_ADDRESS,
           validate: validateBindAddress,
@@ -434,6 +459,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   const portFlags: Array<[PortName, string | undefined]> = [
     ['n8n', flags.ports.n8n],
     ['ollama', flags.ports.ollama],
+    ['vllm', flags.ports.vllm],
     ['qdrant', flags.ports.qdrant],
     ['hermes', flags.ports.hermes],
     ['nod', flags.ports.nod],
@@ -457,6 +483,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   const active = activePorts({
     harnesses: selectedHarnesses,
     ollama: useOllama,
+    serve,
     rag: useRag,
     webui,
     panel: usePanel,
@@ -562,10 +589,12 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     force: flags.force,
     harnesses: selectedHarnesses as Harness[],
     ollama: useOllama,
+    serve: useOllama ? serve : 'ollama',
     models,
     gpu,
     providers: selectedProviders,
     providerKeys,
+    hfToken: (input.env ?? {}).HF_TOKEN?.trim() ?? '',
     rag: useRag,
     embedding,
     webui,

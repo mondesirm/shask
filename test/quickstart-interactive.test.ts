@@ -16,6 +16,7 @@ const choiceFlags = [
   'dir',
   'harness',
   'ollama',
+  'serve',
   'models',
   'gpu',
   'providers',

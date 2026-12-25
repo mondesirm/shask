@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated n8n credentials are named Local Ollama and Local Qdrant. SearXNG adds Local SearXNG. Queue mode adds Local Redis.
 - Those choices are flags, `SHASK_*` environment defaults, and `.env` keys.
 - Queue-mode Redis and the n8n worker are written only when queue mode is on. A default n8n stack does not depend on Redis, so `docker compose config` succeeds for both the default stack and queue mode.
+- Optional vLLM model server (`--serve vllm`, `SHASK_SERVE=vllm`). Ollama stays the default. CPU is the local default. `--gpu nvidia` and `--gpu amd` select the matching vLLM image. `--port-vllm` defaults to 8000. `HF_TOKEN` stays an env var.
 
 ## [0.3.0] - 2026-12-14
 

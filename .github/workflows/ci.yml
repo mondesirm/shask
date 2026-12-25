@@ -46,6 +46,13 @@ jobs:
           docker compose --project-directory /tmp/shask-ci-default config | grep -q 'searxng:'
           if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'caddy:'; then exit 1; fi
           if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'redis:'; then exit 1; fi
+          docker compose --project-directory /tmp/shask-ci-default config | grep -q 'ollama-cpu:'
+          if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'vllm-cpu:'; then exit 1; fi
+          node bin/create-shask.js /tmp/shask-ci-vllm --yes --serve vllm --models Qwen/Qwen3-0.6B --no-git --no-setup --no-start \
+            --name ci-vllm --force
+          docker compose --project-directory /tmp/shask-ci-vllm config --quiet
+          docker compose --project-directory /tmp/shask-ci-vllm config | grep -q 'vllm-cpu:'
+          if docker compose --project-directory /tmp/shask-ci-vllm config | grep -q 'ollama-cpu:'; then exit 1; fi
 
   # Nod image builds stay out of this job. They clone n8n-io/nod and build three images.
   smoke:

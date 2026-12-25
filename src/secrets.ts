@@ -5,7 +5,8 @@ import type { SecretGroup } from './types.js'
 import type { ProjectOptions } from './types.js'
 
 export function secretGroups(
-  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'> &
+    Partial<Pick<ProjectOptions, 'ollama' | 'serve'>>,
 ): SecretGroup[] {
   const groups: SecretGroup[] = []
   if (options.harnesses.includes('n8n')) {
@@ -27,6 +28,9 @@ export function secretGroups(
   if (options.harnesses.includes('nod')) {
     groups.push({ keys: ['NOD_AUTH_TOKEN'] }, { keys: ['NOD_VAULT_KEY'], format: 'base64' }, { keys: ['NOD_POSTGRES_PASSWORD'] })
   }
+  if (options.ollama && options.serve === 'vllm') {
+    groups.push({ keys: ['HF_TOKEN'], literal: '' })
+  }
   for (const provider of options.providers) {
     const env = providerEnv(provider)
     if (env) groups.push({ keys: [env], literal: '' })
@@ -35,7 +39,8 @@ export function secretGroups(
 }
 
 export function createSecretValues(
-  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'providerKeys' | 'searxng' | 'queue'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'providerKeys' | 'searxng' | 'queue'> &
+    Partial<Pick<ProjectOptions, 'ollama' | 'serve' | 'hfToken'>>,
   rng: (format?: 'hex' | 'base64') => string = defaultSecret,
 ): Record<string, string> {
   const values: Record<string, string> = {}
@@ -43,7 +48,9 @@ export function createSecretValues(
     const literal = group.literal
     const generated = literal === undefined ? rng(group.format ?? 'hex') : literal
     for (const key of group.keys) {
-      if (options.providerKeys[key]) {
+      if (key === 'HF_TOKEN') {
+        values[key] = options.hfToken || options.providerKeys[key] || ''
+      } else if (options.providerKeys[key]) {
         values[key] = options.providerKeys[key]
       } else if (literal === '') {
         values[key] = options.providerKeys[key] ?? ''
@@ -262,7 +269,9 @@ export function renderCheckScript(options: ProjectOptions): string {
   if (options.harnesses.includes('n8n')) {
     probes.push(`probe n8n "http://127.0.0.1:\${N8N_PORT:-${options.ports.n8n}}/healthz"`)
   }
-  if (options.ollama) {
+  if (options.ollama && options.serve === 'vllm') {
+    probes.push(`probe vllm "http://127.0.0.1:\${VLLM_PORT:-${options.ports.vllm}}/v1/models"`)
+  } else if (options.ollama) {
     probes.push(`probe ollama "http://127.0.0.1:\${OLLAMA_PORT:-${options.ports.ollama}}/v1/models"`)
   }
   if (options.rag) {
@@ -290,7 +299,9 @@ export function renderCheckScript(options: ProjectOptions): string {
     if (options.harnesses.includes('n8n')) {
       probes.push(`probe caddy-n8n "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/n8n/healthz"`)
     }
-    if (options.ollama) {
+    if (options.ollama && options.serve === 'vllm') {
+      probes.push(`probe caddy-vllm "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/vllm/v1/models"`)
+    } else if (options.ollama) {
       probes.push(`probe caddy-ollama "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/ollama/api/tags"`)
     }
     if (options.rag) {

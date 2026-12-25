@@ -7,6 +7,7 @@ import {
   validateGpu,
   validateHarnesses,
   validateModels,
+  validateServe,
   validatePackageManager,
   validatePort,
   validateProjectName,
@@ -22,22 +23,29 @@ export function assertOptions(options: ProjectOptions): void {
   if (harnessError) errors.push(harnessError)
 
   if (options.ollama) {
-    const modelError = validateModels(options.models)
+    const serveError = validateServe(options.serve)
+    if (serveError) errors.push(serveError)
+    const modelError = validateModels(options.models, options.serve)
     if (modelError) errors.push(modelError)
+    if (options.serve === 'vllm' && options.models.length === 0) {
+      errors.push('vLLM needs a chat model')
+    }
     const gpuError = validateGpu(options.gpu)
     if (gpuError) errors.push(gpuError)
   } else if (options.models.length > 0) {
-    errors.push('Chat models require Ollama')
+    errors.push('Chat models require a local model server')
+  } else if (options.serve && options.serve !== 'ollama') {
+    errors.push('--serve applies when a local model server is enabled')
   }
 
-  if (options.webui && !options.ollama) errors.push('Open WebUI requires Ollama')
+  if (options.webui && !options.ollama) errors.push('Open WebUI requires a local model server')
   if (options.queue && !options.harnesses.includes('n8n')) errors.push('n8n queue mode requires n8n')
   if (options.searxng && !options.harnesses.includes('n8n')) errors.push('SearXNG requires n8n')
 
   const providerError = validateProviders(options.providers)
   if (providerError) errors.push(providerError)
 
-  if (options.rag && options.ollama) {
+  if (options.rag && options.ollama && options.serve !== 'vllm') {
     if (options.embedding) {
       const embeddingError = validateEmbedding(options.embedding)
       if (embeddingError) errors.push(embeddingError)

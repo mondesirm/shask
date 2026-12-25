@@ -8,10 +8,13 @@ import {
   MAX_CHAT_MODELS,
   PACKAGE_MANAGERS,
   PROVIDERS,
+  SERVE_BACKENDS,
+  isHuggingFaceModelId,
   type GpuMode,
   type Harness,
   type PackageManager,
   type PortName,
+  type ServeBackend,
 } from './catalog.js'
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9._-]*$/
@@ -37,14 +40,18 @@ export function validateHarnesses(values: readonly string[] | undefined): string
   return undefined
 }
 
-export function validateModels(values: readonly string[] | undefined): string | undefined {
+export function validateModels(values: readonly string[] | undefined, serve: ServeBackend = 'ollama'): string | undefined {
   const list = values ?? []
   if (list.length > MAX_CHAT_MODELS) {
     return `Pick at most ${MAX_CHAT_MODELS} chat models (you picked ${list.length})`
   }
   const allowed = new Set<string>(CHAT_MODELS.map((item) => item.id))
-  const unknown = list.filter((value) => !allowed.has(value))
-  if (unknown.length > 0) return `Unknown model: ${unknown.join(', ')}`
+  const unknown = list.filter((value) => !allowed.has(value) && !(serve === 'vllm' && isHuggingFaceModelId(value)))
+  if (unknown.length > 0) {
+    return serve === 'vllm'
+      ? `Unknown model: ${unknown.join(', ')}. Use a catalog id or a Hugging Face id such as Qwen/Qwen3-0.6B`
+      : `Unknown model: ${unknown.join(', ')}`
+  }
   const unique = new Set(list)
   if (unique.size !== list.length) return 'Each model can be selected once'
   return undefined
@@ -71,6 +78,13 @@ export function validateGpu(value: string | undefined): string | undefined {
   if (!value) return 'Pick a GPU mode'
   const allowed = new Set<string>(GPU_MODES.map((item) => item.id))
   if (!allowed.has(value)) return `Unknown GPU mode: ${value}. Use cpu, nvidia, or amd`
+  return undefined
+}
+
+export function validateServe(value: string | undefined): string | undefined {
+  if (!value) return 'Pick a model server'
+  const allowed = new Set<string>(SERVE_BACKENDS.map((item) => item.id))
+  if (!allowed.has(value)) return `Unknown model server: ${value}. Use ollama or vllm`
   return undefined
 }
 
@@ -122,9 +136,14 @@ export function isGpuMode(value: string): value is GpuMode {
   return GPU_MODES.some((item) => item.id === value)
 }
 
+export function isServeBackend(value: string): value is ServeBackend {
+  return SERVE_BACKENDS.some((item) => item.id === value)
+}
+
 export function activePorts(input: {
   harnesses: readonly string[]
   ollama: boolean
+  serve?: ServeBackend
   rag: boolean
   webui: boolean
   panel: boolean
@@ -133,7 +152,8 @@ export function activePorts(input: {
 }): PortName[] {
   const names: PortName[] = []
   if (input.harnesses.includes('n8n')) names.push('n8n')
-  if (input.ollama) names.push('ollama')
+  if (input.ollama && input.serve === 'vllm') names.push('vllm')
+  else if (input.ollama) names.push('ollama')
   if (input.rag) names.push('qdrant')
   if (input.harnesses.includes('hermes')) names.push('hermes')
   if (input.harnesses.includes('nod')) names.push('nod')

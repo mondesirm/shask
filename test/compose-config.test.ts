@@ -66,5 +66,31 @@ run('docker compose config', () => {
       encoding: 'utf8',
     })
     expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toBe('')
+    const listed = spawnSync('docker', ['compose', 'config'], { cwd: directory, encoding: 'utf8' })
+    expect(listed.stdout).toContain('ollama-cpu:')
+    expect(listed.stdout).not.toContain('vllm-cpu:')
+  })
+
+  it('accepts a vLLM generated project on the CPU profile', () => {
+    const directory = tempDir()
+    generateProject(
+      sample({
+        directory,
+        name: 'ci-vllm',
+        serve: 'vllm',
+        models: ['Qwen/Qwen3-0.6B'],
+        embedding: null,
+      }),
+      '0.3.0',
+      () => 'e'.repeat(64),
+    )
+    const result = spawnSync('docker', ['compose', 'config'], {
+      cwd: directory,
+      encoding: 'utf8',
+    })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('vllm-cpu:')
+    expect(result.stdout).not.toContain('ollama-cpu:')
   })
 })

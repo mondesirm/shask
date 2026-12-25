@@ -47,21 +47,36 @@ function credential(
 }
 
 export function n8nCredentials(
-  options: Pick<ProjectOptions, 'harnesses' | 'searxng' | 'queue'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'searxng' | 'queue' | 'ollama' | 'serve'>,
   redisPassword: string,
 ): N8nCredentialFile[] {
   if (!options.harnesses.includes('n8n')) return []
-  const files: N8nCredentialFile[] = [
-    credential(
-      'xHuYe0MDGOs9IpBW',
-      'Local Ollama',
-      'ollamaApi',
-      { baseUrl: 'http://ollama:11434' },
-      [
-        { nodeType: '@n8n/n8n-nodes-langchain.lmChatOllama', date: '2024-02-23T16:26:58.927Z' },
-        { nodeType: '@n8n/n8n-nodes-langchain.lmOllama', date: '2024-02-23T16:26:58.927Z' },
-      ],
-    ),
+  const files: N8nCredentialFile[] = []
+  if (options.ollama && options.serve === 'vllm') {
+    files.push(
+      credential(
+        'xHuYe0MDGOs9IpBW',
+        'Local vLLM',
+        'openAiApi',
+        { apiKey: 'none', url: 'http://vllm:8000/v1' },
+        [{ nodeType: '@n8n/n8n-nodes-langchain.lmChatOpenAi', date: '2024-02-23T16:26:58.927Z' }],
+      ),
+    )
+  } else {
+    files.push(
+      credential(
+        'xHuYe0MDGOs9IpBW',
+        'Local Ollama',
+        'ollamaApi',
+        { baseUrl: 'http://ollama:11434' },
+        [
+          { nodeType: '@n8n/n8n-nodes-langchain.lmChatOllama', date: '2024-02-23T16:26:58.927Z' },
+          { nodeType: '@n8n/n8n-nodes-langchain.lmOllama', date: '2024-02-23T16:26:58.927Z' },
+        ],
+      ),
+    )
+  }
+  files.push(
     credential(
       'sFfERYppMeBnFNeA',
       'Local Qdrant',
@@ -69,7 +84,7 @@ export function n8nCredentials(
       { qdrantUrl: 'http://qdrant:6333/' },
       [{ nodeType: '@n8n/n8n-nodes-langchain.vectorStoreQdrant', date: STAMP }],
     ),
-  ]
+  )
   if (options.searxng) {
     files.push(
       credential(

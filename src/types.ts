@@ -1,4 +1,4 @@
-import type { GpuMode, Harness, PackageManager, PortName } from './catalog.js'
+import type { GpuMode, Harness, PackageManager, PortName, ServeBackend } from './catalog.js'
 
 export interface ProjectOptions {
   name: string
@@ -6,11 +6,15 @@ export interface ProjectOptions {
   force: boolean
   harnesses: Harness[]
   ollama: boolean
+  /** Local model server. ollama is the default. vllm replaces Ollama when selected. */
+  serve: ServeBackend
   models: string[]
   gpu: GpuMode
   providers: string[]
   /** Env name to value. Empty string means the placeholder is left blank. */
   providerKeys: Record<string, string>
+  /** Hugging Face token for gated vLLM models. Copied from HF_TOKEN. Never a flag. */
+  hfToken: string
   rag: boolean
   /** Null when Qdrant is off, Ollama is off, or the user skipped an embedding pull. */
   embedding: string | null

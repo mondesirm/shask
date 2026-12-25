@@ -68,7 +68,15 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     kind: 'boolean',
     negate: true,
     env: 'SHASK_OLLAMA',
-    summary: 'Ollama service. Default with --yes: yes',
+    summary: 'Local model server. Default with --yes: yes',
+  },
+  {
+    category: 'Stack',
+    name: 'serve',
+    placeholder: '<ollama|vllm>',
+    kind: 'string',
+    env: 'SHASK_SERVE',
+    summary: 'Model server. ollama or vllm. Default with --yes: ollama',
   },
   {
     category: 'Stack',
@@ -77,7 +85,7 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     placeholder: '<model>',
     kind: 'list',
     env: 'SHASK_MODELS',
-    summary: 'Chat model to pull. Repeat the flag or use commas. At most 3. Empty pulls none',
+    summary: 'Chat model. Repeat the flag or use commas. At most 3. Empty pulls none. vLLM also accepts a Hugging Face id',
   },
   {
     category: 'Stack',
@@ -86,7 +94,7 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     placeholder: '<cpu|nvidia|amd>',
     kind: 'string',
     env: 'SHASK_GPU',
-    summary: 'Ollama profile. Default with --yes: cpu',
+    summary: 'Hardware profile for the local model server. Default with --yes: cpu',
   },
   {
     category: 'Stack',
@@ -113,7 +121,7 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     placeholder: '<model>',
     kind: 'string',
     env: 'SHASK_EMBEDDING',
-    summary: 'Embedding model when Ollama and Qdrant are both on. none skips it. Default with --yes: nomic-embed-text',
+    summary: 'Embedding model when Ollama and Qdrant are both on. none skips it. Default with --yes: nomic-embed-text. Unused with vLLM',
   },
   {
     category: 'Stack',
@@ -122,7 +130,7 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     kind: 'boolean',
     negate: true,
     env: 'SHASK_WEBUI',
-    summary: 'Open WebUI in front of Ollama. Requires Ollama. Default: no',
+    summary: 'Open WebUI in front of the local model server. Requires that server. Default: no',
   },
   {
     category: 'Stack',
@@ -183,6 +191,14 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     kind: 'string',
     env: 'SHASK_PORT_OLLAMA',
     summary: 'Ollama host port. Default: 11434',
+  },
+  {
+    category: 'Network',
+    name: 'port-vllm',
+    placeholder: '<n>',
+    kind: 'string',
+    env: 'SHASK_PORT_VLLM',
+    summary: 'vLLM host port. Default: 8000',
   },
   {
     category: 'Network',
