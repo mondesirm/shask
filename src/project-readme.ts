@@ -129,6 +129,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push('## Models')
     lines.push('')
     lines.push(`vLLM serves \`${vllmModelId(options.models[0] ?? '')}\` on the OpenAI-compatible API.`)
+    lines.push('On CPU, `VLLM_KV_CACHE_MEMORY` caps KV cache memory. The default is `1G`.')
     lines.push('Catalog ids are mapped to Hugging Face ids. A Hugging Face id is used as written.')
     lines.push('Gated models need `HF_TOKEN` in `.env`. That value is not a CLI flag.')
     lines.push(`The first start downloads the model. Watch it with \`${runScript(options.packageManager, 'logs')}\`.`)
