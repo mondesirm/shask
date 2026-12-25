@@ -52,6 +52,7 @@ jobs:
             --name ci-vllm --force
           docker compose --project-directory /tmp/shask-ci-vllm config --quiet
           docker compose --project-directory /tmp/shask-ci-vllm config | grep -q 'vllm-cpu:'
+          docker compose --project-directory /tmp/shask-ci-vllm config | grep -q 'kv-cache-memory-bytes'
           if docker compose --project-directory /tmp/shask-ci-vllm config | grep -q 'ollama-cpu:'; then exit 1; fi
 
   # Nod image builds stay out of this job. They clone n8n-io/nod and build three images.

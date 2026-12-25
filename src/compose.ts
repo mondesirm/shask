@@ -227,7 +227,9 @@ function renderVllm(options: ProjectOptions): string {
   const amdImage = `vllm/vllm-openai-rocm:\${VLLM_ROCM_VERSION:-${VERSIONS.vllm}}`
 
   const base = (name: string, profile: string, image: string, extra: string, cpu: boolean): string => {
-    const dtype = cpu ? '\n      - --dtype\n      - bfloat16\n      - --max-model-len\n      - ${VLLM_MAX_MODEL_LEN:-2048}' : ''
+    const dtype = cpu
+      ? '\n      - --dtype\n      - bfloat16\n      - --max-model-len\n      - ${VLLM_MAX_MODEL_LEN:-2048}\n      - --kv-cache-memory-bytes\n      - ${VLLM_KV_CACHE_MEMORY:-1G}'
+      : ''
     return `  ${name}:
     image: ${image}
     restart: unless-stopped

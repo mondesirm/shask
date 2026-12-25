@@ -91,6 +91,7 @@ run('docker compose config', () => {
     })
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain('vllm-cpu:')
+    expect(result.stdout).toContain('kv-cache-memory-bytes')
     expect(result.stdout).not.toContain('ollama-cpu:')
   })
 })

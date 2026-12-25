@@ -78,7 +78,7 @@ Cancel any prompt with Ctrl-C. The scaffolder writes files only after the answer
 
 Provider API keys are not flags. Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` and `@mondesirm/create-shask` copies the ones for the providers you selected into `.env`. The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
 
-`--serve vllm` starts vLLM instead of Ollama. CPU is the default. `--gpu nvidia` and `--gpu amd` reuse the existing hardware choice. Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`. `HF_TOKEN` is not a flag.
+`--serve vllm` starts vLLM instead of Ollama. CPU is the default. `--gpu nvidia` and `--gpu amd` reuse the existing hardware choice. The CPU service caps KV cache memory with `VLLM_KV_CACHE_MEMORY` (default `1G`). Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`. `HF_TOKEN` is not a flag.
 
 ## Options
 

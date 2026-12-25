@@ -150,6 +150,7 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('VLLM_MODEL', vllmModelId(options.models[0] ?? '')))
     lines.push(line('VLLM_CHAT_MODELS', options.models.join(' ')))
     lines.push(line('VLLM_MAX_MODEL_LEN', '2048'))
+    lines.push(line('VLLM_KV_CACHE_MEMORY', '1G'))
     lines.push(line('VLLM_API_KEY', 'none'))
     lines.push(line('HF_TOKEN', values.HF_TOKEN ?? options.hfToken ?? ''))
   }
