@@ -207,13 +207,13 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   let searxng = false
   if (selectedHarnessList.includes('n8n')) {
     if (flags.searxng !== undefined) searxng = flags.searxng
-    else if (flags.yes) searxng = false
+    else if (flags.yes) searxng = true
     else if (!canPrompt) needFlag('--searxng or --no-searxng')
     else {
       searxng = take(
         await io.confirm({
           message: 'Add SearXNG search for n8n?',
-          initialValue: false,
+          initialValue: true,
         }),
       )
     }

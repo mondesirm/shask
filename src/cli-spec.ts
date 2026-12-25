@@ -157,7 +157,7 @@ export const CLI_OPTIONS: readonly CliOption[] = [
     kind: 'boolean',
     negate: true,
     env: 'SHASK_SEARXNG',
-    summary: 'SearXNG search for n8n. Requires n8n. Default: no',
+    summary: 'SearXNG search for n8n. Requires n8n. Default with --yes: yes',
   },
   {
     category: 'Network',

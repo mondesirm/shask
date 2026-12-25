@@ -21,7 +21,7 @@ export interface ProjectOptions {
   caddy: boolean
   /** n8n queue mode with Redis and a worker. Only valid when n8n is selected. Default off. */
   queue: boolean
-  /** SearXNG search for n8n. Only valid when n8n is selected. Default off. */
+  /** SearXNG search for n8n. Only valid when n8n is selected. Default on with n8n. */
   searxng: boolean
   bindAddress: string
   ports: Record<PortName, number>

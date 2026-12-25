@@ -41,11 +41,12 @@ export function silentIo(): PromptIO {
 }
 
 export function sample(overrides: Partial<ProjectOptions> = {}): ProjectOptions {
+  const harnesses = overrides.harnesses ?? ['n8n']
   return {
     name: 'demo',
     directory: join(tmpdir(), 'shask-demo'),
     force: false,
-    harnesses: ['n8n'],
+    harnesses,
     ollama: true,
     models: ['llama3.2:3b'],
     gpu: 'cpu',
@@ -57,7 +58,7 @@ export function sample(overrides: Partial<ProjectOptions> = {}): ProjectOptions 
     panel: false,
     caddy: false,
     queue: false,
-    searxng: false,
+    searxng: harnesses.includes('n8n'),
     bindAddress: '127.0.0.1',
     ports: {
       n8n: 5678,

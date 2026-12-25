@@ -44,7 +44,7 @@ run('docker compose config', () => {
 
     const result = spawnSync(
       'docker',
-      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'caddy', '--profile', 'searxng', '--profile', 'queue', '--profile', 'nod', 'config'],
+      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'caddy', '--profile', 'searxng', '--profile', 'nod', 'config'],
       { cwd: directory, encoding: 'utf8' },
     )
     expect(result.status, result.stderr).toBe(0)

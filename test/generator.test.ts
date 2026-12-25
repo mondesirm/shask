@@ -67,7 +67,7 @@ describe('collectOptions', () => {
       panel: false,
       caddy: false,
       queue: false,
-      searxng: false,
+      searxng: true,
       namedVolumes: true,
       git: false,
       install: false,
