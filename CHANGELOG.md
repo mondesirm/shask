@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The CLI prints a SHASK banner and the subheader `Self-hosted AI Starter Kit` at the start of `npx @mondesirm/create-shask`, `create-shask`, `init-shask`, and `npm init @mondesirm/shask`. `--help` shows the same banner. `--version` still prints only the version.
 - Optional Caddy (`--caddy` / `--no-caddy`, default off). When it is on, Caddy is one entry point: locally `--port-caddy` (default 8080), with each selected service on its own path. Per-service ports stay published. When Caddy is off, the stack keeps the current per-service ports only.
 - n8n queue mode (`--queue` / `--no-queue`, default off). Redis and an n8n worker start only in that mode. A normal single-user stack does not start Redis. Ollama, Qdrant, and the other harnesses do not get Redis.
-- Optional SearXNG (`--searxng` / `--no-searxng`, default off). It requires n8n.
+- SearXNG stays on with n8n by default, matching the previous stack. `--searxng` / `--no-searxng` records that choice. It requires n8n.
 - Generated n8n credentials are named Local Ollama and Local Qdrant. SearXNG adds Local Searxng. Queue mode adds Local Redis.
 - Those choices are flags, `SHASK_*` environment defaults, and `.env` keys.
 

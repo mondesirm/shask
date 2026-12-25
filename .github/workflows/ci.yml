@@ -41,6 +41,7 @@ jobs:
             config | grep -q 'nod-browser'
           node bin/create-shask.js /tmp/shask-ci-default --yes --no-git --no-setup --no-start \
             --name ci-default --force
+          docker compose --project-directory /tmp/shask-ci-default config | grep -q 'searxng:'
           if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'caddy:'; then exit 1; fi
           if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'redis:'; then exit 1; fi
 

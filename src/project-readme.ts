@@ -140,8 +140,11 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push(`Open the editor at http://localhost:${options.ports.n8n}/ and the demo workflow at http://localhost:${options.ports.n8n}/workflow/srOnR8PAY3u4RSwb.`)
     lines.push('')
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
-    lines.push('Imported credential names: Local Ollama and Local Qdrant.')
-    if (options.searxng) lines.push('SearXNG adds the Local Searxng credential.')
+    lines.push(
+      options.searxng
+        ? 'Imported credential names: Local Ollama, Local Qdrant, and Local Searxng.'
+        : 'Imported credential names: Local Ollama and Local Qdrant.',
+    )
     if (options.queue) lines.push('Queue mode adds Redis, an n8n worker, and the Local Redis credential.')
     lines.push(`\`${runScript(options.packageManager, 'secrets')}\` keeps that key. \`./scripts/gen-secrets.sh --rotate-encryption-key\` replaces it and the demo credentials stop decrypting.`)
     lines.push('')

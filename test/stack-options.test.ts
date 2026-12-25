@@ -20,7 +20,7 @@ function credentialNames(directory: string): string[] {
 }
 
 describe('caddy, queue, searxng, and credentials', () => {
-  it('defaults Caddy, queue mode, and SearXNG off', async () => {
+  it('defaults Caddy and queue mode off, and SearXNG on with n8n', async () => {
     const options = await collectOptions({
       flags: parseArgs(['--yes', '--no-git', '--name', 'demo', '--dir', 'demo']),
       io: silentIo(),
@@ -32,24 +32,24 @@ describe('caddy, queue, searxng, and credentials', () => {
     })
     expect(options.caddy).toBe(false)
     expect(options.queue).toBe(false)
-    expect(options.searxng).toBe(false)
+    expect(options.searxng).toBe(true)
   })
 
-  it('omits Caddy, Redis, and SearXNG from a default generated stack', () => {
+  it('starts SearXNG on a default n8n stack and keeps Caddy and Redis off', () => {
     const directory = tempDir()
     generateProject(sample({ directory }), '0.3.0', () => 'a'.repeat(64))
     const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
     const env = readFileSync(join(directory, '.env'), 'utf8')
     expect(compose).not.toContain('\n  caddy:')
     expect(compose).toContain('profiles: ["queue"]')
-    expect(compose).not.toContain('\n  searxng:')
+    expect(compose).toContain('\n  searxng:')
     expect(env).toContain('SHASK_CADDY=false')
     expect(env).toContain('SHASK_QUEUE=false')
-    expect(env).toContain('COMPOSE_PROFILES=n8n,cpu,qdrant')
+    expect(env).toContain('COMPOSE_PROFILES=n8n,cpu,qdrant,searxng')
     expect(env).not.toMatch(/^COMPOSE_PROFILES=.*queue/m)
-    expect(env).toContain('SHASK_SEARXNG=false')
+    expect(env).toContain('SHASK_SEARXNG=true')
     expect(env).not.toMatch(/^REDIS_PASSWORD=/m)
-    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant'])
+    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Searxng'])
   })
 
   it('writes Caddy, queue Redis, SearXNG, and the matching credentials when those choices are on', () => {
