@@ -142,7 +142,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
     lines.push(
       options.searxng
-        ? 'Imported credential names: Local Ollama, Local Qdrant, and Local Searxng.'
+        ? 'Imported credential names: Local Ollama, Local Qdrant, and Local SearXNG.'
         : 'Imported credential names: Local Ollama and Local Qdrant.',
     )
     if (options.queue) lines.push('Queue mode adds Redis, an n8n worker, and the Local Redis credential.')
