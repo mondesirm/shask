@@ -38,6 +38,8 @@ describe('prompt choices are kept', () => {
       'my-stack',
       'my-stack',
       ['n8n', 'nod', 'hermes'],
+      false,
+      false,
       true,
       ['llama3.2:3b', 'mistral:7b'],
       'amd',
@@ -47,6 +49,7 @@ describe('prompt choices are kept', () => {
       true,
       'qwen3-embedding:0.6b',
       true,
+      false,
       false,
       '127.0.0.1',
       false,
@@ -94,6 +97,11 @@ describe('prompt choices are kept', () => {
     expect(env).toContain('OPEN_WEBUI_ENABLED=true')
     expect(env).toContain('SHASK_PANEL=false')
     expect(env).toContain('PANEL_ENABLED=false')
+    expect(env).toContain('SHASK_CADDY=false')
+    expect(env).toContain('SHASK_QUEUE=false')
+    expect(env).toContain('SHASK_SEARXNG=false')
+    expect(env).not.toMatch(/^REDIS_PASSWORD=/m)
+    expect(env).not.toMatch(/^CADDY_PORT=/m)
     expect(env).not.toMatch(/^PANEL_PORT=/m)
     expect(env).toContain('NOD_PROFILE=nod')
     expect(env).toContain('N8N_POSTGRES_VOLUME=./data/postgres')
@@ -130,6 +138,7 @@ describe('prompt choices are kept', () => {
       false,
       true,
       ['groq'],
+      false,
       false,
       false,
       false,
@@ -180,6 +189,7 @@ describe('prompt choices are kept', () => {
       false,
       true,
       true,
+      false,
       '127.0.0.1',
       false,
       true,

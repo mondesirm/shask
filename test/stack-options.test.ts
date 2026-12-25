@@ -1,0 +1,158 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+import { parseArgs } from '../src/args.js'
+import { generateProject } from '../src/generate.js'
+import { collectOptions } from '../src/prompts.js'
+import { emptyProbe, ready, sample, silentIo, tempDir } from './helpers.js'
+
+function credentialNames(directory: string): string[] {
+  return readdirSync(join(directory, 'n8n', 'shared', 'credentials'))
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => {
+      const parsed = JSON.parse(readFileSync(join(directory, 'n8n', 'shared', 'credentials', name), 'utf8')) as {
+        name: string
+      }
+      return parsed.name
+    })
+    .sort()
+}
+
+describe('caddy, queue, searxng, and credentials', () => {
+  it('defaults Caddy, queue mode, and SearXNG off', async () => {
+    const options = await collectOptions({
+      flags: parseArgs(['--yes', '--no-git', '--name', 'demo', '--dir', 'demo']),
+      io: silentIo(),
+      cwd: tempDir(),
+      isTTY: false,
+      prereqs: ready,
+      probe: emptyProbe(),
+      isPortFree: async () => true,
+    })
+    expect(options.caddy).toBe(false)
+    expect(options.queue).toBe(false)
+    expect(options.searxng).toBe(false)
+  })
+
+  it('omits Caddy, Redis, and SearXNG from a default generated stack', () => {
+    const directory = tempDir()
+    generateProject(sample({ directory }), '0.3.0', () => 'a'.repeat(64))
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    expect(compose).not.toContain('\n  caddy:')
+    expect(compose).toContain('profiles: ["queue"]')
+    expect(compose).not.toContain('\n  searxng:')
+    expect(env).toContain('SHASK_CADDY=false')
+    expect(env).toContain('SHASK_QUEUE=false')
+    expect(env).toContain('COMPOSE_PROFILES=n8n,cpu,qdrant')
+    expect(env).not.toMatch(/^COMPOSE_PROFILES=.*queue/m)
+    expect(env).toContain('SHASK_SEARXNG=false')
+    expect(env).not.toMatch(/^REDIS_PASSWORD=/m)
+    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant'])
+  })
+
+  it('writes Caddy, queue Redis, SearXNG, and the matching credentials when those choices are on', () => {
+    const directory = tempDir()
+    const secret = 'b'.repeat(64)
+    generateProject(
+      sample({
+        directory,
+        caddy: true,
+        queue: true,
+        searxng: true,
+        panel: true,
+      }),
+      '0.3.0',
+      () => secret,
+    )
+    const compose = readFileSync(join(directory, 'docker-compose.yml'), 'utf8')
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    const caddyfile = readFileSync(join(directory, 'caddy', 'Caddyfile'), 'utf8')
+    expect(compose).toContain('profiles: ["caddy"]')
+    expect(compose).toContain('profiles: ["searxng"]')
+    expect(compose).toContain('\n  redis:')
+    expect(compose).toContain('\n  n8n-worker:')
+    expect(env).toContain('SHASK_CADDY=true')
+    expect(env).toContain('CADDY_PORT=8080')
+    expect(env).toContain('EXECUTIONS_MODE=queue')
+    expect(env).toContain(`REDIS_PASSWORD=${secret}`)
+    expect(env).toContain('SHASK_SEARXNG=true')
+    expect(env).toContain('SEARXNG_PORT=8081')
+    expect(caddyfile).toContain('handle_path /n8n*')
+    expect(caddyfile).toContain('handle_path /qdrant*')
+    expect(caddyfile).toContain('handle_path /searxng*')
+    expect(caddyfile).toContain('handle_path /panel*')
+    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Redis', 'Local Searxng'])
+    const redis = JSON.parse(
+      readFileSync(join(directory, 'n8n', 'shared', 'credentials', 'rdIsLocalCred001.json'), 'utf8'),
+    ) as { name: string; type: string }
+    expect(redis).toMatchObject({ name: 'Local Redis', type: 'redis' })
+  })
+
+  it('rejects queue mode and SearXNG without n8n', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs([
+          '--yes',
+          '--harness',
+          'hermes',
+          '--queue',
+          '--no-ollama',
+          '--no-rag',
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+        ]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/queue mode requires n8n/)
+    await expect(
+      collectOptions({
+        flags: parseArgs([
+          '--yes',
+          '--harness',
+          'hermes',
+          '--searxng',
+          '--no-ollama',
+          '--no-rag',
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+        ]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/SearXNG requires n8n/)
+  })
+
+  it('parses the new flags and SHASK_* defaults', () => {
+    const flags = parseArgs(['--caddy', '--queue', '--searxng', '--port-caddy', '8088', '--port-searxng', '8089'])
+    expect(flags.caddy).toBe(true)
+    expect(flags.queue).toBe(true)
+    expect(flags.searxng).toBe(true)
+    expect(flags.ports.caddy).toBe('8088')
+    expect(flags.ports.searxng).toBe('8089')
+    const fromEnv = parseArgs([], {
+      SHASK_CADDY: 'true',
+      SHASK_QUEUE: '1',
+      SHASK_SEARXNG: 'yes',
+      SHASK_PORT_CADDY: '18080',
+    })
+    expect(fromEnv.caddy).toBe(true)
+    expect(fromEnv.queue).toBe(true)
+    expect(fromEnv.searxng).toBe(true)
+    expect(fromEnv.ports.caddy).toBe('18080')
+  })
+})

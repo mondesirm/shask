@@ -128,6 +128,8 @@ export function activePorts(input: {
   rag: boolean
   webui: boolean
   panel: boolean
+  caddy: boolean
+  searxng: boolean
 }): PortName[] {
   const names: PortName[] = []
   if (input.harnesses.includes('n8n')) names.push('n8n')
@@ -137,5 +139,7 @@ export function activePorts(input: {
   if (input.harnesses.includes('nod')) names.push('nod')
   if (input.webui) names.push('webui')
   if (input.panel) names.push('panel')
+  if (input.caddy) names.push('caddy')
+  if (input.searxng) names.push('searxng')
   return names
 }

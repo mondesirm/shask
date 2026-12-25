@@ -2,7 +2,7 @@
 
 Version 0.3.0. [Changelog](CHANGELOG.md).
 
-`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama, Qdrant, and Open WebUI. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. It is off unless you ask for it. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
+`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama, Qdrant, Open WebUI, SearXNG, Caddy, and n8n queue mode. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. Caddy, SearXNG, queue mode, and the deck are off unless you ask for them. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
 
 ```bash
 npm init @mondesirm/shask
@@ -97,6 +97,9 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--embedding <model>` | `-e` | `SHASK_EMBEDDING` | Embedding pull when Ollama and Qdrant are both on. `none` skips it. Default with `--yes`: `nomic-embed-text` |
 | `--webui` / `--no-webui` | `-w` | `SHASK_WEBUI` | Open WebUI in front of Ollama. Requires Ollama. Default: no |
 | `--panel` / `--no-panel` | | `SHASK_PANEL` | Shask deck: health, start, stop, and restart for the services you selected. Default: no |
+| `--caddy` / `--no-caddy` | `-c` | `SHASK_CADDY` | Caddy reverse proxy. One entry point for the selected services. Default: no |
+| `--queue` / `--no-queue` | `-q` | `SHASK_QUEUE` | n8n queue mode with Redis and a worker. Requires n8n. Default: no |
+| `--searxng` / `--no-searxng` | `-s` | `SHASK_SEARXNG` | SearXNG search for n8n. Requires n8n. Default: no |
 | `--bind <address>` | `-b` | `SHASK_BIND` | Bind address for unauthenticated ports. Default: `127.0.0.1` |
 | `--port-n8n <n>` | | `SHASK_PORT_N8N` | Default `5678` |
 | `--port-ollama <n>` | | `SHASK_PORT_OLLAMA` | Default `11434` |
@@ -105,6 +108,8 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--port-nod <n>` | | `SHASK_PORT_NOD` | Default `4310` |
 | `--port-webui <n>` | | `SHASK_PORT_WEBUI` | Default `3000` |
 | `--port-panel <n>` | | `SHASK_PORT_PANEL` | Deck host port. Default `8787` |
+| `--port-caddy <n>` | | `SHASK_PORT_CADDY` | Caddy host port. Default `8080` |
+| `--port-searxng <n>` | | `SHASK_PORT_SEARXNG` | SearXNG host port. Default `8081` |
 | `--volumes` / `--no-volumes` | | `SHASK_VOLUMES` | Named Docker volumes, or bind mounts under `./data`. Default with `--yes`: named volumes |
 | `--pm <npm\|pnpm\|yarn\|bun>` | `-M` | `SHASK_PM` | Package manager for the generated scripts. Default: detected from `npm_config_user_agent`, otherwise npm |
 | `--git` / `--no-git` | | `SHASK_GIT` | `git init`, and an initial commit when git has a name and email. Default with `--yes`: yes |
@@ -125,9 +130,11 @@ Host ports are checked for conflicts. `--yes` fails if a default port is taken, 
 
 `docker-compose.yml` is assembled from the harnesses and extras you picked. `.env` gets every choice plus generated secrets (mode `0600`). `.env.example` gets the same keys, with secrets replaced by placeholders. The project README only describes the services that were selected. `shask.json` records the choices and does not contain secret values.
 
-Choices that select a service are also Compose profiles. `COMPOSE_PROFILES` in `.env` turns on n8n, Hermes, the Ollama GPU profile, Qdrant, and Open WebUI. Volume sources are env vars (`N8N_DATA_VOLUME`, `OLLAMA_VOLUME`, and the rest): a bare name is a Docker volume, and a `./data/...` path is a bind mount. Nod stays on the `nod` profile, recorded as `NOD_PROFILE`, so `docker compose up` does not start it before its images exist.
+Choices that select a service are also Compose profiles. `COMPOSE_PROFILES` in `.env` turns on n8n, Hermes, the Ollama GPU profile, Qdrant, Open WebUI, SearXNG, Caddy, and the deck. Volume sources are env vars (`N8N_DATA_VOLUME`, `OLLAMA_VOLUME`, and the rest): a bare name is a Docker volume, and a `./data/...` path is a bind mount. Nod stays on the `nod` profile, recorded as `NOD_PROFILE`, so `docker compose up` does not start it before its images exist.
 
-n8n, when selected, includes the demo workflow, SearXNG, task runners, and the sandbox. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`. Hermes runs `gateway run`, mounts `hermes/config.yaml` at `/opt/data/config.yaml`, and reads `API_SERVER_KEY` plus any provider keys from `.env`. `npm run setup:hermes` pulls `nousresearch/hermes-agent`. Nod's setup clones [n8n-io/nod](https://github.com/n8n-io/nod) and builds `nod-server`, `nod-browser`, and `nod-workspace` with BuildKit (`DOCKER_BUILDKIT=1`), then `npm run up:nod` starts Postgres, the Docker proxy, the browser, and the workspace. Nod's health URL is `GET /api/health` with `NOD_AUTH_TOKEN` as a bearer token.
+n8n, when selected, includes the demo workflow, task runners, and the sandbox. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`. The imported names are Local Ollama and Local Qdrant. SearXNG, when selected, adds Local Searxng. Queue mode, when selected, adds Redis, an n8n worker, and Local Redis. Redis is not started for a normal single-user stack, and Ollama, Qdrant, and the other harnesses do not get Redis. Hermes runs `gateway run`, mounts `hermes/config.yaml` at `/opt/data/config.yaml`, and reads `API_SERVER_KEY` plus any provider keys from `.env`. `npm run setup:hermes` pulls `nousresearch/hermes-agent`. Nod's setup clones [n8n-io/nod](https://github.com/n8n-io/nod) and builds `nod-server`, `nod-browser`, and `nod-workspace` with BuildKit (`DOCKER_BUILDKIT=1`), then `npm run up:nod` starts Postgres, the Docker proxy, the browser, and the workspace. Nod's health URL is `GET /api/health` with `NOD_AUTH_TOKEN` as a bearer token.
+
+Caddy, when selected, is one entry point. Locally it publishes `--port-caddy` (default 8080) and keeps the current per-service ports. Each selected service is on its own path, such as `/n8n` or `/qdrant`. On Railway, [docs/railway.md](docs/railway.md) already asks for Caddy on port 8080 with each service on its own path.
 
 The deck, when selected, is a Compose service named `panel` on the `panel` profile. It serves a control page and mounts the Docker socket so it can start, stop, and restart containers that belong to this Compose project. It binds to `BIND_ADDRESS` (loopback by default) and does not add a password. `npm run panel` runs the same server on the host.
 

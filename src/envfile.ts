@@ -10,7 +10,9 @@ export function pullModelList(options: Pick<ProjectOptions, 'ollama' | 'models' 
   return models
 }
 
-export function exampleValues(options: Pick<ProjectOptions, 'harnesses' | 'providers'>): Record<string, string> {
+export function exampleValues(
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'>,
+): Record<string, string> {
   const values: Record<string, string> = {}
   for (const group of secretGroups(options)) {
     const value = group.literal === undefined ? 'change-me' : group.literal
@@ -58,24 +60,30 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
   lines.push(line('OPEN_WEBUI_ENABLED', flag(options.webui)))
   lines.push(line('SHASK_PANEL', flag(options.panel)))
   lines.push(line('PANEL_ENABLED', flag(options.panel)))
+  lines.push(line('SHASK_CADDY', flag(options.caddy)))
+  lines.push(line('CADDY_ENABLED', flag(options.caddy)))
+  lines.push(line('SHASK_QUEUE', flag(options.queue)))
+  lines.push(line('N8N_QUEUE', flag(options.queue)))
+  lines.push(line('SHASK_SEARXNG', flag(options.searxng)))
+  lines.push(line('SEARXNG_ENABLED', flag(options.searxng)))
 
   if (options.harnesses.includes('n8n')) {
     lines.push('')
     lines.push('# n8n')
     lines.push(line('N8N_VERSION', VERSIONS.n8n))
     lines.push(line('N8N_SANDBOX_VERSION', VERSIONS.n8nSandbox))
-    lines.push(line('SEARXNG_VERSION', VERSIONS.searxng))
     lines.push(line('N8N_PORT', String(options.ports.n8n)))
-    lines.push(line('N8N_EDITOR_BASE_URL', `http://localhost:${options.ports.n8n}`))
-    lines.push(line('N8N_WEBHOOK_URL', `http://localhost:${options.ports.n8n}`))
+    const n8nPublic = options.caddy
+      ? `http://localhost:${options.ports.caddy}/n8n`
+      : `http://localhost:${options.ports.n8n}`
+    lines.push(line('N8N_EDITOR_BASE_URL', n8nPublic))
+    lines.push(line('N8N_WEBHOOK_URL', n8nPublic))
     lines.push(line('POSTGRES_USER', 'n8n'))
     lines.push(line('POSTGRES_PASSWORD', values.POSTGRES_PASSWORD ?? ''))
     lines.push(line('POSTGRES_DB', 'n8n'))
     lines.push(line('N8N_RUNNERS_MODE', 'external'))
     lines.push(line('N8N_RUNNERS_BROKER_LISTEN_ADDRESS', '0.0.0.0'))
     lines.push(line('N8N_RUNNERS_AUTH_TOKEN', values.N8N_RUNNERS_AUTH_TOKEN ?? ''))
-    lines.push(line('SEARXNG_SECRET', values.SEARXNG_SECRET ?? ''))
-    lines.push(line('N8N_INSTANCE_AI_SEARXNG_URL', 'http://searxng:8080'))
     lines.push(line('SANDBOX_API_KEYS', values.SANDBOX_API_KEYS ?? ''))
     lines.push(line('N8N_SANDBOX_SERVICE_API_KEY', values.N8N_SANDBOX_SERVICE_API_KEY ?? ''))
     lines.push(line('SANDBOX_API_RUNNER_REGISTRATION_TOKEN', values.SANDBOX_API_RUNNER_REGISTRATION_TOKEN ?? ''))
@@ -90,6 +98,26 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('N8N_INSTANCE_AI_SANDBOX_PROVIDER', 'n8n-sandbox'))
     lines.push(line('N8N_INSTANCE_AI_SANDBOX_API_URL', 'http://sandbox-api:8080'))
     lines.push(line('N8N_SANDBOX_SERVICE_URL', 'http://sandbox-api:8080'))
+    if (options.queue) {
+      lines.push(line('EXECUTIONS_MODE', 'queue'))
+      lines.push(line('OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS', 'true'))
+      lines.push(line('QUEUE_BULL_REDIS_HOST', 'redis'))
+      lines.push(line('QUEUE_BULL_REDIS_PORT', '6379'))
+      lines.push(line('QUEUE_BULL_REDIS_DB', '0'))
+      lines.push(line('QUEUE_BULL_REDIS_PASSWORD', values.REDIS_PASSWORD ?? ''))
+      lines.push(line('QUEUE_HEALTH_CHECK_ACTIVE', 'true'))
+      lines.push(line('REDIS_VERSION', VERSIONS.redis))
+      lines.push(line('REDIS_PASSWORD', values.REDIS_PASSWORD ?? ''))
+    }
+  }
+
+  if (options.searxng) {
+    lines.push('')
+    lines.push('# SearXNG. n8n reaches it on the compose network.')
+    lines.push(line('SEARXNG_VERSION', VERSIONS.searxng))
+    lines.push(line('SEARXNG_PORT', String(options.ports.searxng)))
+    lines.push(line('SEARXNG_SECRET', values.SEARXNG_SECRET ?? ''))
+    lines.push(line('N8N_INSTANCE_AI_SEARXNG_URL', 'http://searxng:8080'))
   }
 
   if (options.ollama) {
@@ -171,6 +199,13 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push('# Deck. The panel container mounts the Docker socket and only controls this Compose project.')
     lines.push(line('PANEL_NODE_IMAGE', 'node:22-bookworm-slim'))
     lines.push(line('PANEL_PORT', String(options.ports.panel)))
+  }
+
+  if (options.caddy) {
+    lines.push('')
+    lines.push('# Caddy. One host port. Each selected service is on its own path.')
+    lines.push(line('CADDY_VERSION', VERSIONS.caddy))
+    lines.push(line('CADDY_PORT', String(options.ports.caddy)))
   }
 
   if (options.providers.length > 0) {

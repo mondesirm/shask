@@ -36,7 +36,16 @@ export function deckServices(options: ProjectOptions): DeckService[] {
       id: 'n8n',
       label: 'n8n',
       role: 'Workflows',
-      compose: ['postgres', 'sandbox-api', 'sandbox-runner-1', 'searxng', 'n8n', 'runners'],
+      compose: [
+        'postgres',
+        'sandbox-api',
+        'sandbox-runner-1',
+        ...(options.searxng ? ['searxng'] : []),
+        ...(options.queue ? ['redis'] : []),
+        'n8n',
+        'runners',
+        ...(options.queue ? ['n8n-worker'] : []),
+      ],
       probe: { url: 'http://n8n:5678/healthz' },
       publicUrl: publicUrl(bind, options.ports.n8n),
     })

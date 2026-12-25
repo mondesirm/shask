@@ -23,7 +23,7 @@ describe('deck catalog', () => {
     )
     expect(services.map((service) => service.id)).toEqual(['n8n', 'nod', 'hermes', 'ollama', 'qdrant', 'webui'])
     const n8n = services.find((service) => service.id === 'n8n')
-    expect(n8n?.compose).toEqual(['postgres', 'sandbox-api', 'sandbox-runner-1', 'searxng', 'n8n', 'runners'])
+    expect(n8n?.compose).toEqual(['postgres', 'sandbox-api', 'sandbox-runner-1', 'n8n', 'runners'])
     expect(n8n?.compose).not.toContain('sandbox-certs')
     expect(n8n?.compose).not.toContain('n8n-import')
     expect(services.find((service) => service.id === 'ollama')?.compose).toEqual(['ollama-gpu'])

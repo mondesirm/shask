@@ -4,12 +4,13 @@ import { DEMO_ENCRYPTION_KEY, providerEnv } from './catalog.js'
 import type { SecretGroup } from './types.js'
 import type { ProjectOptions } from './types.js'
 
-export function secretGroups(options: Pick<ProjectOptions, 'harnesses' | 'providers'>): SecretGroup[] {
+export function secretGroups(
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'>,
+): SecretGroup[] {
   const groups: SecretGroup[] = []
   if (options.harnesses.includes('n8n')) {
     groups.push(
       { keys: ['N8N_RUNNERS_AUTH_TOKEN'] },
-      { keys: ['SEARXNG_SECRET'] },
       { keys: ['SANDBOX_API_KEYS', 'N8N_SANDBOX_SERVICE_API_KEY'] },
       { keys: ['SANDBOX_API_RUNNER_REGISTRATION_TOKEN', 'SANDBOX_RUNNER_REGISTRATION_TOKEN'] },
       { keys: ['SANDBOX_API_RUNNER_API_KEY', 'SANDBOX_RUNNER_API_KEYS'] },
@@ -17,6 +18,8 @@ export function secretGroups(options: Pick<ProjectOptions, 'harnesses' | 'provid
       { keys: ['N8N_USER_MANAGEMENT_JWT_SECRET'] },
       { keys: ['N8N_ENCRYPTION_KEY'], literal: DEMO_ENCRYPTION_KEY },
     )
+    if (options.searxng) groups.push({ keys: ['SEARXNG_SECRET'] })
+    if (options.queue) groups.push({ keys: ['REDIS_PASSWORD'] })
   }
   if (options.harnesses.includes('hermes')) {
     groups.push({ keys: ['API_SERVER_KEY'] })
@@ -32,7 +35,7 @@ export function secretGroups(options: Pick<ProjectOptions, 'harnesses' | 'provid
 }
 
 export function createSecretValues(
-  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'providerKeys'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'providerKeys' | 'searxng' | 'queue'>,
   rng: (format?: 'hex' | 'base64') => string = defaultSecret,
 ): Record<string, string> {
   const values: Record<string, string> = {}
@@ -123,6 +126,7 @@ rotate_pair() {
 
 rotate_if_present N8N_RUNNERS_AUTH_TOKEN
 rotate_if_present SEARXNG_SECRET
+rotate_if_present REDIS_PASSWORD
 rotate_pair SANDBOX_API_KEYS N8N_SANDBOX_SERVICE_API_KEY
 rotate_pair SANDBOX_API_RUNNER_REGISTRATION_TOKEN SANDBOX_RUNNER_REGISTRATION_TOKEN
 rotate_pair SANDBOX_API_RUNNER_API_KEY SANDBOX_RUNNER_API_KEYS
@@ -264,6 +268,9 @@ export function renderCheckScript(options: ProjectOptions): string {
   if (options.rag) {
     probes.push(`probe qdrant "http://127.0.0.1:\${QDRANT_PORT:-${options.ports.qdrant}}/collections"`)
   }
+  if (options.searxng) {
+    probes.push(`probe searxng "http://127.0.0.1:\${SEARXNG_PORT:-${options.ports.searxng}}/"`)
+  }
   if (options.harnesses.includes('hermes')) {
     probes.push(`probe hermes "http://127.0.0.1:\${HERMES_PORT:-${options.ports.hermes}}/health"`)
   }
@@ -277,6 +284,30 @@ export function renderCheckScript(options: ProjectOptions): string {
   }
   if (options.panel) {
     probes.push(`probe panel "http://127.0.0.1:\${PANEL_PORT:-${options.ports.panel}}/api/state"`)
+  }
+  if (options.caddy) {
+    probes.push(`probe caddy "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/"`)
+    if (options.harnesses.includes('n8n')) {
+      probes.push(`probe caddy-n8n "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/n8n/healthz"`)
+    }
+    if (options.ollama) {
+      probes.push(`probe caddy-ollama "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/ollama/api/tags"`)
+    }
+    if (options.rag) {
+      probes.push(`probe caddy-qdrant "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/qdrant/collections"`)
+    }
+    if (options.searxng) {
+      probes.push(`probe caddy-searxng "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/searxng/"`)
+    }
+    if (options.harnesses.includes('hermes')) {
+      probes.push(`probe caddy-hermes "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/hermes/health"`)
+    }
+    if (options.webui) {
+      probes.push(`probe caddy-webui "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/webui/"`)
+    }
+    if (options.panel) {
+      probes.push(`probe caddy-panel "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/panel/api/state"`)
+    }
   }
   const body = probes.length > 0 ? probes.join('\n') : 'printf "No host endpoints were selected.\\n"'
   return `#!/bin/sh

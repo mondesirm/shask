@@ -17,6 +17,9 @@ run('docker compose config', () => {
         harnesses: ['n8n', 'hermes', 'nod'],
         webui: true,
         panel: true,
+        caddy: true,
+        queue: true,
+        searxng: true,
         gpu: 'cpu',
         providers: ['openai'],
         namedVolumes: true,
@@ -34,11 +37,14 @@ run('docker compose config', () => {
     expect(selected.stdout).toContain('qdrant:')
     expect(selected.stdout).toContain('open-webui:')
     expect(selected.stdout).toContain('panel:')
+    expect(selected.stdout).toContain('caddy:')
+    expect(selected.stdout).toContain('redis:')
+    expect(selected.stdout).toContain('searxng:')
     expect(selected.stdout).not.toContain('\n  nod:')
 
     const result = spawnSync(
       'docker',
-      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'nod', 'config'],
+      ['compose', '--profile', 'n8n', '--profile', 'hermes', '--profile', 'cpu', '--profile', 'qdrant', '--profile', 'webui', '--profile', 'caddy', '--profile', 'searxng', '--profile', 'queue', '--profile', 'nod', 'config'],
       { cwd: directory, encoding: 'utf8' },
     )
     expect(result.status, result.stderr).toBe(0)
@@ -47,6 +53,8 @@ run('docker compose config', () => {
     expect(result.stdout).toContain('browser:')
     expect(result.stdout).toContain('workspace:')
     expect(result.stdout).toContain('runtime:')
+    expect(result.stdout).toContain('redis:')
+    expect(result.stdout).toContain('n8n-worker:')
     expect(result.stdout).toContain('name: ci-stack')
   })
 })

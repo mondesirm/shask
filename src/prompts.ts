@@ -185,6 +185,41 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
   }
   const harnessError = validateHarnesses(harnesses)
   if (harnessError) throw new Error(harnessError)
+  const selectedHarnessList = required(harnesses, 'Pick at least one harness')
+
+  let queue = false
+  if (selectedHarnessList.includes('n8n')) {
+    if (flags.queue !== undefined) queue = flags.queue
+    else if (flags.yes) queue = false
+    else if (!canPrompt) needFlag('--queue or --no-queue')
+    else {
+      queue = take(
+        await io.confirm({
+          message: 'Run n8n in queue mode with Redis and a worker?',
+          initialValue: false,
+        }),
+      )
+    }
+  } else if (flags.queue) {
+    throw new Error('n8n queue mode requires n8n.')
+  }
+
+  let searxng = false
+  if (selectedHarnessList.includes('n8n')) {
+    if (flags.searxng !== undefined) searxng = flags.searxng
+    else if (flags.yes) searxng = false
+    else if (!canPrompt) needFlag('--searxng or --no-searxng')
+    else {
+      searxng = take(
+        await io.confirm({
+          message: 'Add SearXNG search for n8n?',
+          initialValue: false,
+        }),
+      )
+    }
+  } else if (flags.searxng) {
+    throw new Error('SearXNG requires n8n.')
+  }
 
   let ollama = flags.ollama
   if (ollama === undefined) {
@@ -362,6 +397,20 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     }
   }
 
+  let caddy = flags.caddy
+  if (caddy === undefined) {
+    if (flags.yes) caddy = false
+    else if (!canPrompt) needFlag('--caddy or --no-caddy')
+    else {
+      caddy = take(
+        await io.confirm({
+          message: 'Add Caddy as one entry point for the selected services?',
+          initialValue: false,
+        }),
+      )
+    }
+  }
+
   let bindAddress = flags.bind
   if (!bindAddress) {
     if (flags.yes) bindAddress = DEFAULT_BIND_ADDRESS
@@ -369,7 +418,7 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     else {
       bindAddress = take(
         await io.text({
-          message: 'Bind address for Ollama, Qdrant, Hermes, Nod, Open WebUI, and the deck',
+          message: 'Bind address for Ollama, Qdrant, Hermes, Nod, Open WebUI, the deck, and Caddy',
           initialValue: DEFAULT_BIND_ADDRESS,
           defaultValue: DEFAULT_BIND_ADDRESS,
           validate: validateBindAddress,
@@ -390,6 +439,8 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     ['nod', flags.ports.nod],
     ['webui', flags.ports.webui],
     ['panel', flags.ports.panel],
+    ['caddy', flags.ports.caddy],
+    ['searxng', flags.ports.searxng],
   ]
   for (const [name, value] of portFlags) {
     if (value === undefined) continue
@@ -398,16 +449,19 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     ports[name] = Number(value)
   }
   const anyPortFlag = portFlags.some(([, value]) => value !== undefined)
-  const selectedHarnesses = required(harnesses, 'Pick at least one harness')
+  const selectedHarnesses = selectedHarnessList
   const useOllama = required(ollama, 'Choose whether to run Ollama')
   const useRag = required(rag, 'Choose whether to add Qdrant')
   const usePanel = required(panel, 'Choose whether to add the deck')
+  const useCaddy = required(caddy, 'Choose whether to add Caddy')
   const active = activePorts({
     harnesses: selectedHarnesses,
     ollama: useOllama,
     rag: useRag,
     webui,
     panel: usePanel,
+    caddy: useCaddy,
+    searxng,
   })
   if (!anyPortFlag && canPrompt) {
     const customize = take(await io.confirm({ message: 'Customize host ports?', initialValue: false }))
@@ -516,6 +570,9 @@ export async function collectOptions(input: CollectInput): Promise<ProjectOption
     embedding,
     webui,
     panel: usePanel,
+    caddy: useCaddy,
+    queue,
+    searxng,
     bindAddress: selectedBind,
     ports,
     namedVolumes: required(namedVolumes, 'Choose how to persist data'),

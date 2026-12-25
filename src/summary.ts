@@ -23,6 +23,9 @@ export function renderSummary(options: ProjectOptions): string {
   if (options.embedding) lines.push(`Embedding: ${options.embedding}`)
   lines.push(`Open WebUI: ${options.webui ? 'on' : 'off'}`)
   lines.push(`Deck: ${options.panel ? 'on' : 'off'}`)
+  lines.push(`Caddy: ${options.caddy ? 'on' : 'off'}`)
+  lines.push(`n8n queue: ${options.queue ? 'on' : 'off'}`)
+  lines.push(`SearXNG: ${options.searxng ? 'on' : 'off'}`)
   lines.push(`Providers: ${options.providers.length > 0 ? options.providers.join(', ') : 'none'}`)
   lines.push(`Volumes: ${options.namedVolumes ? 'named Docker volumes' : 'bind mounts under ./data'}`)
   lines.push(`Package manager: ${options.packageManager}`)
@@ -50,7 +53,9 @@ export function renderNextSteps(options: ProjectOptions, notes: string[]): strin
     options.ollama ||
     options.rag ||
     options.webui ||
-    options.panel
+    options.panel ||
+    options.caddy ||
+    options.searxng
   if (startsMain) lines.push(runScript(options.packageManager, 'up'))
   for (const endpoint of publishedPorts(options)) {
     if (endpoint.name === 'nod') continue
@@ -88,7 +93,9 @@ export function upScript(options: ProjectOptions): string {
     !options.ollama &&
     !options.rag &&
     !options.webui &&
-    !options.panel
+    !options.panel &&
+    !options.caddy &&
+    !options.searxng
   if (onlyNod) return 'docker compose --profile nod up -d'
   return 'docker compose up -d'
 }
@@ -107,6 +114,8 @@ export function hasPublicServices(options: ProjectOptions): boolean {
     options.ollama ||
     options.rag ||
     options.webui ||
-    options.panel
+    options.panel ||
+    options.caddy ||
+    options.searxng
   )
 }

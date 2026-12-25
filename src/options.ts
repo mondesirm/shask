@@ -31,6 +31,8 @@ export function assertOptions(options: ProjectOptions): void {
   }
 
   if (options.webui && !options.ollama) errors.push('Open WebUI requires Ollama')
+  if (options.queue && !options.harnesses.includes('n8n')) errors.push('n8n queue mode requires n8n')
+  if (options.searxng && !options.harnesses.includes('n8n')) errors.push('SearXNG requires n8n')
 
   const providerError = validateProviders(options.providers)
   if (providerError) errors.push(providerError)

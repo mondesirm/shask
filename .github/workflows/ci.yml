@@ -30,12 +30,19 @@ jobs:
       - name: Compose config of a generated project
         run: |
           node bin/create-shask.js /tmp/shask-ci --yes --no-git --no-setup --no-start \
-            --harness n8n,hermes,nod --webui --panel --providers openai --name ci-stack --force
+            --harness n8n,hermes,nod --webui --panel --caddy --queue --searxng --providers openai --name ci-stack --force
           docker compose --project-directory /tmp/shask-ci config --quiet
           docker compose --project-directory /tmp/shask-ci config | grep -q 'panel:'
+          docker compose --project-directory /tmp/shask-ci config | grep -q 'caddy:'
+          docker compose --project-directory /tmp/shask-ci --profile queue config | grep -q 'redis:'
+          docker compose --project-directory /tmp/shask-ci config | grep -q 'searxng:'
           docker compose --project-directory /tmp/shask-ci \
-            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile panel --profile nod \
+            --profile n8n --profile hermes --profile cpu --profile qdrant --profile webui --profile panel --profile caddy --profile searxng --profile queue --profile nod \
             config | grep -q 'nod-browser'
+          node bin/create-shask.js /tmp/shask-ci-default --yes --no-git --no-setup --no-start \
+            --name ci-default --force
+          if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'caddy:'; then exit 1; fi
+          if docker compose --project-directory /tmp/shask-ci-default config | grep -q 'redis:'; then exit 1; fi
 
   # Nod image builds stay out of this job. They clone n8n-io/nod and build three images.
   smoke:

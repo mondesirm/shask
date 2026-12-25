@@ -22,8 +22,11 @@ export interface Flags {
   embedding?: string
   webui?: boolean
   panel?: boolean
+  caddy?: boolean
+  queue?: boolean
+  searxng?: boolean
   bind?: string
-  ports: Partial<Record<'n8n' | 'ollama' | 'qdrant' | 'hermes' | 'nod' | 'webui' | 'panel', string>>
+  ports: Partial<Record<'n8n' | 'ollama' | 'qdrant' | 'hermes' | 'nod' | 'webui' | 'panel' | 'caddy' | 'searxng', string>>
   namedVolumes?: boolean
   packageManager?: string
   git?: boolean
@@ -135,6 +138,9 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = {}): Flags {
     embedding: asString(values.embedding),
     webui: asOptionalBool(values.webui),
     panel: asOptionalBool(values.panel),
+    caddy: asOptionalBool(values.caddy),
+    queue: asOptionalBool(values.queue),
+    searxng: asOptionalBool(values.searxng),
     bind: asString(values.bind),
     ports: {
       n8n: asString(values['port-n8n']),
@@ -144,6 +150,8 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = {}): Flags {
       nod: asString(values['port-nod']),
       webui: asString(values['port-webui']),
       panel: asString(values['port-panel']),
+      caddy: asString(values['port-caddy']),
+      searxng: asString(values['port-searxng']),
     },
     namedVolumes: asOptionalBool(values.volumes),
     packageManager: asString(values.pm) as PackageManager | undefined,
@@ -198,6 +206,9 @@ function applyEnv(
         | 'rag'
         | 'webui'
         | 'panel'
+        | 'caddy'
+        | 'queue'
+        | 'searxng'
         | 'git'
         | 'install'
         | 'start'
