@@ -51,7 +51,7 @@ describe('caddy, queue, searxng, and credentials', () => {
     expect(compose).not.toContain('n8n-worker:')
     expect(env).toContain('SHASK_SEARXNG=true')
     expect(env).not.toMatch(/^REDIS_PASSWORD=/m)
-    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Searxng'])
+    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local SearXNG'])
   })
 
   it('writes Caddy, queue Redis, SearXNG, and the matching credentials when those choices are on', () => {
@@ -85,7 +85,7 @@ describe('caddy, queue, searxng, and credentials', () => {
     expect(caddyfile).toContain('handle_path /qdrant*')
     expect(caddyfile).toContain('handle_path /searxng*')
     expect(caddyfile).toContain('handle_path /panel*')
-    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Redis', 'Local Searxng'])
+    expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Redis', 'Local SearXNG'])
     const redis = JSON.parse(
       readFileSync(join(directory, 'n8n', 'shared', 'credentials', 'rdIsLocalCred001.json'), 'utf8'),
     ) as { name: string; type: string }

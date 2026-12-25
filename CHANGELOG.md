@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional Caddy (`--caddy` / `--no-caddy`, default off). When it is on, Caddy is one entry point: locally `--port-caddy` (default 8080), with each selected service on its own path. Per-service ports stay published. When Caddy is off, the stack keeps the current per-service ports only.
 - n8n queue mode (`--queue` / `--no-queue`, default off). Redis and an n8n worker start only in that mode. A normal single-user stack does not start Redis. Ollama, Qdrant, and the other harnesses do not get Redis.
 - SearXNG stays on with n8n by default, matching the previous stack. `--searxng` / `--no-searxng` records that choice. It requires n8n.
-- Generated n8n credentials are named Local Ollama and Local Qdrant. SearXNG adds Local Searxng. Queue mode adds Local Redis.
+- Generated n8n credentials are named Local Ollama and Local Qdrant. SearXNG adds Local SearXNG. Queue mode adds Local Redis.
 - Those choices are flags, `SHASK_*` environment defaults, and `.env` keys.
 - Queue-mode Redis and the n8n worker are written only when queue mode is on. A default n8n stack does not depend on Redis, so `docker compose config` succeeds for both the default stack and queue mode.
 

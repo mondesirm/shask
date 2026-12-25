@@ -74,7 +74,7 @@ export function n8nCredentials(
     files.push(
       credential(
         'sxNgLocalCred001',
-        'Local Searxng',
+        'Local SearXNG',
         'searXngApi',
         { apiUrl: 'http://searxng:8080' },
         [{ nodeType: '@n8n/n8n-nodes-langchain.toolSearXng', date: STAMP }],
