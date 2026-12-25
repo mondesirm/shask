@@ -59,6 +59,7 @@ describe('collectOptions', () => {
       name: 'demo',
       harnesses: ['n8n'],
       ollama: true,
+      serve: 'ollama',
       models: ['llama3.2:3b'],
       gpu: 'cpu',
       rag: true,

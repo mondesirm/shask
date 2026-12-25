@@ -67,6 +67,7 @@ export function helpText(options?: { color?: boolean; version?: string }): strin
   lines.push('  Keys are not flags, so they stay out of shell history. Set ' + keyNames.join(', ') + '.')
   lines.push('  @mondesirm/create-shask copies the ones for the providers you selected into .env.')
   lines.push('  .env.example keeps those values empty.')
+  lines.push('  HF_TOKEN is also an env var, not a flag. vLLM copies it into .env for gated Hugging Face models.')
   lines.push('')
   return lines.join('\n')
 }

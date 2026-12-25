@@ -2,7 +2,7 @@
 
 Version 0.3.0. [Changelog](CHANGELOG.md).
 
-`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama, Qdrant, Open WebUI, Caddy, and n8n queue mode. n8n includes SearXNG unless you turn it off. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. Caddy, queue mode, and the deck are off unless you ask for them. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
+`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama or vLLM, Qdrant, Open WebUI, Caddy, and n8n queue mode. Ollama is the default model server. n8n includes SearXNG unless you turn it off. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. Caddy, queue mode, and the deck are off unless you ask for them. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
 
 ```bash
 npm init @mondesirm/shask
@@ -78,6 +78,8 @@ Cancel any prompt with Ctrl-C. The scaffolder writes files only after the answer
 
 Provider API keys are not flags. Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` and `@mondesirm/create-shask` copies the ones for the providers you selected into `.env`. The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
 
+`--serve vllm` starts vLLM instead of Ollama. CPU is the default. `--gpu nvidia` and `--gpu amd` reuse the existing hardware choice. Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`. `HF_TOKEN` is not a flag.
+
 ## Options
 
 Short aliases turn a boolean on. Turn it off with the long `--no-` form. There is no short alias when the letter would be shared.
@@ -89,13 +91,14 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--dir <path>` | `-d` | `SHASK_DIR` | Target directory. The first positional argument sets this too |
 | `--force` | `-f` | `SHASK_FORCE` | Write into a directory that already has files |
 | `--harness <id>` | `-H` | `SHASK_HARNESS` | `n8n`, `nod`, `hermes`. Repeat the flag, or separate ids with commas. At least one |
-| `--ollama` / `--no-ollama` | `-o` | `SHASK_OLLAMA` | Ollama service. Default with `--yes`: yes |
-| `--models <model>` | `-m` | `SHASK_MODELS` | Chat model to pull. Repeat the flag, or use commas. At most 3. Empty pulls none. Default with `--yes`: `llama3.2:3b` |
-| `--gpu <cpu\|nvidia\|amd>` | `-G` | `SHASK_GPU` | Ollama profile written to `COMPOSE_PROFILES`. Default with `--yes`: `cpu` |
+| `--ollama` / `--no-ollama` | `-o` | `SHASK_OLLAMA` | Local model server. Default with `--yes`: yes |
+| `--serve <ollama\|vllm>` | | `SHASK_SERVE` | Model server. `ollama` or `vllm`. Default with `--yes`: `ollama` |
+| `--models <model>` | `-m` | `SHASK_MODELS` | Chat model to pull. Repeat the flag, or use commas. At most 3. Empty pulls none. Default with `--yes`: `llama3.2:3b`. vLLM also accepts a Hugging Face id |
+| `--gpu <cpu\|nvidia\|amd>` | `-G` | `SHASK_GPU` | Hardware profile written to `COMPOSE_PROFILES`. Default with `--yes`: `cpu` |
 | `--providers <id>` | `-P` | `SHASK_PROVIDERS` | `openai`, `anthropic`, `google`, `openrouter`, `groq`, `mistral`. Repeat the flag, or use commas. Empty selects none |
 | `--rag` / `--no-rag` | `-r` | `SHASK_RAG` | Qdrant. Default with `--yes`: yes |
-| `--embedding <model>` | `-e` | `SHASK_EMBEDDING` | Embedding pull when Ollama and Qdrant are both on. `none` skips it. Default with `--yes`: `nomic-embed-text` |
-| `--webui` / `--no-webui` | `-w` | `SHASK_WEBUI` | Open WebUI in front of Ollama. Requires Ollama. Default: no |
+| `--embedding <model>` | `-e` | `SHASK_EMBEDDING` | Embedding pull when Ollama and Qdrant are both on. `none` skips it. Default with `--yes`: `nomic-embed-text`. Unused with vLLM |
+| `--webui` / `--no-webui` | `-w` | `SHASK_WEBUI` | Open WebUI in front of the local model server. Requires that server. Default: no |
 | `--panel` / `--no-panel` | | `SHASK_PANEL` | Shask deck: health, start, stop, and restart for the services you selected. Default: no |
 | `--caddy` / `--no-caddy` | `-c` | `SHASK_CADDY` | Caddy reverse proxy. One entry point for the selected services. Default: no |
 | `--queue` / `--no-queue` | `-q` | `SHASK_QUEUE` | n8n queue mode with Redis and a worker. Requires n8n. Default: no |
@@ -103,6 +106,7 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--bind <address>` | `-b` | `SHASK_BIND` | Bind address for unauthenticated ports. Default: `127.0.0.1` |
 | `--port-n8n <n>` | | `SHASK_PORT_N8N` | Default `5678` |
 | `--port-ollama <n>` | | `SHASK_PORT_OLLAMA` | Default `11434` |
+| `--port-vllm <n>` | | `SHASK_PORT_VLLM` | Default `8000` |
 | `--port-qdrant <n>` | | `SHASK_PORT_QDRANT` | Default `6333` |
 | `--port-hermes <n>` | | `SHASK_PORT_HERMES` | Default `8642` |
 | `--port-nod <n>` | | `SHASK_PORT_NOD` | Default `4310` |
@@ -138,7 +142,7 @@ Caddy, when selected, is one entry point. Locally it publishes `--port-caddy` (d
 
 The deck, when selected, is a Compose service named `panel` on the `panel` profile. It serves a control page and mounts the Docker socket so it can start, stop, and restart containers that belong to this Compose project. It binds to `BIND_ADDRESS` (loopback by default) and does not add a password. `npm run panel` runs the same server on the host.
 
-Ollama services for CPU, NVIDIA, and AMD are all in the file. `COMPOSE_PROFILES` turns one of them on. Enable only one of `cpu`, `gpu-nvidia`, and `gpu-amd` at a time; they publish the same host port.
+Ollama services for CPU, NVIDIA, and AMD are all in the file when Ollama is the model server. vLLM services for CPU, NVIDIA, and AMD are in the file when `--serve vllm` is selected. `COMPOSE_PROFILES` turns one of them on. Enable only one of `cpu`, `gpu-nvidia`, and `gpu-amd` at a time; they publish the same host port. CPU is the local default. NVIDIA is optional.
 
 ## Railway
 

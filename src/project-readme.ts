@@ -2,6 +2,7 @@ import type { ProjectOptions } from './types.js'
 import { publishedPorts } from './options.js'
 import { pullModelList } from './envfile.js'
 import { gpuProfile } from './compose.js'
+import { usesVllm, vllmModelId } from './catalog.js'
 import { runScript } from './summary.js'
 
 export function renderProjectReadme(options: ProjectOptions, version: string): string {
@@ -21,14 +22,16 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.harnesses.includes('nod')) {
     lines.push('- **Nod** assistant wiring (Postgres and secrets). The server image is built locally; Nod does not publish one.')
   }
-  if (options.ollama) {
+  if (usesVllm(options)) {
+    lines.push(`- **vLLM** on the \`${gpuProfile(options.gpu)}\` profile.`)
+  } else if (options.ollama) {
     lines.push(`- **Ollama** on the \`${gpuProfile(options.gpu)}\` profile.`)
   }
   if (options.rag) {
     lines.push('- **Qdrant** for vectors. It has no API key in this stack.')
   }
   if (options.webui) {
-    lines.push('- **Open WebUI** in front of Ollama.')
+    lines.push(usesVllm(options) ? '- **Open WebUI** in front of vLLM.' : '- **Open WebUI** in front of Ollama.')
   }
   if (options.panel) {
     lines.push('- **Deck**, a web control panel for the services in this project.')
@@ -51,6 +54,9 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   }
   if (options.ollama && options.gpu === 'amd') {
     lines.push('- A Linux host with `/dev/kfd` and `/dev/dri` for the AMD ROCm profile.')
+  }
+  if (usesVllm(options)) {
+    lines.push('- Enough RAM for the vLLM model. CPU is the default unless you pick NVIDIA or AMD.')
   }
   if (options.harnesses.includes('nod')) {
     lines.push('- git, to clone [n8n-io/nod](https://github.com/n8n-io/nod) when setup builds the Nod images.')
@@ -100,7 +106,7 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.caddy) {
     for (const route of [
       options.harnesses.includes('n8n') ? 'n8n' : '',
-      options.ollama ? 'ollama' : '',
+      options.ollama ? (usesVllm(options) ? 'vllm' : 'ollama') : '',
       options.rag ? 'qdrant' : '',
       options.searxng ? 'searxng' : '',
       options.harnesses.includes('hermes') ? 'hermes' : '',
@@ -115,11 +121,21 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   lines.push(`Unauthenticated services bind to \`${options.bindAddress}\`. n8n, when selected, is published on all interfaces so the editor is reachable.`)
   if (options.bindAddress !== '127.0.0.1' && options.bindAddress !== 'localhost') {
     lines.push('')
-    lines.push('This bind address is not loopback. Qdrant and Ollama do not require a key. Only do this on a trusted network.')
+    lines.push('This bind address is not loopback. Qdrant and the local model server do not require a key. Only do this on a trusted network.')
   }
   lines.push('')
 
-  if (options.ollama) {
+  if (usesVllm(options)) {
+    lines.push('## Models')
+    lines.push('')
+    lines.push(`vLLM serves \`${vllmModelId(options.models[0] ?? '')}\` on the OpenAI-compatible API.`)
+    lines.push('Catalog ids are mapped to Hugging Face ids. A Hugging Face id is used as written.')
+    lines.push('Gated models need `HF_TOKEN` in `.env`. That value is not a CLI flag.')
+    lines.push(`The first start downloads the model. Watch it with \`${runScript(options.packageManager, 'logs')}\`.`)
+    lines.push('')
+    lines.push(`Switch hardware by setting \`COMPOSE_PROFILES\` to \`cpu\`, \`gpu-nvidia\`, or \`gpu-amd\`. Leave only one of those profiles enabled. CPU is the default.`)
+    lines.push('')
+  } else if (options.ollama) {
     const pulls = pullModelList(options)
     lines.push('## Models')
     lines.push('')
@@ -142,8 +158,8 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
     lines.push(
       options.searxng
-        ? 'Imported credential names: Local Ollama, Local Qdrant, and Local SearXNG.'
-        : 'Imported credential names: Local Ollama and Local Qdrant.',
+        ? `Imported credential names: ${usesVllm(options) ? 'Local vLLM' : 'Local Ollama'}, Local Qdrant, and Local SearXNG.`
+        : `Imported credential names: ${usesVllm(options) ? 'Local vLLM' : 'Local Ollama'} and Local Qdrant.`,
     )
     if (options.queue) lines.push('Queue mode adds Redis, an n8n worker, and the Local Redis credential.')
     lines.push(`\`${runScript(options.packageManager, 'secrets')}\` keeps that key. \`./scripts/gen-secrets.sh --rotate-encryption-key\` replaces it and the demo credentials stop decrypting.`)

@@ -1,6 +1,6 @@
 import { parseArgs as nodeParseArgs } from 'node:util'
 
-import type { GpuMode, PackageManager, PortName } from './catalog.js'
+import type { GpuMode, PackageManager, PortName, ServeBackend } from './catalog.js'
 import { CLI_OPTIONS, type CliOption } from './cli-spec.js'
 
 export { helpText } from './help.js'
@@ -15,6 +15,7 @@ export interface Flags {
   positional?: string
   harness?: string[]
   ollama?: boolean
+  serve?: string
   models?: string[]
   gpu?: string
   providers?: string[]
@@ -26,7 +27,7 @@ export interface Flags {
   queue?: boolean
   searxng?: boolean
   bind?: string
-  ports: Partial<Record<'n8n' | 'ollama' | 'qdrant' | 'hermes' | 'nod' | 'webui' | 'panel' | 'caddy' | 'searxng', string>>
+  ports: Partial<Record<'n8n' | 'ollama' | 'vllm' | 'qdrant' | 'hermes' | 'nod' | 'webui' | 'panel' | 'caddy' | 'searxng', string>>
   namedVolumes?: boolean
   packageManager?: string
   git?: boolean
@@ -131,6 +132,7 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = {}): Flags {
     positional: parsed.positionals[0],
     harness: asStringList(values.harness),
     ollama: asOptionalBool(values.ollama),
+    serve: asString(values.serve) as ServeBackend | undefined,
     models: asStringList(values.models),
     gpu: asString(values.gpu) as GpuMode | undefined,
     providers: asStringList(values.providers),
@@ -145,6 +147,7 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = {}): Flags {
     ports: {
       n8n: asString(values['port-n8n']),
       ollama: asString(values['port-ollama']),
+      vllm: asString(values['port-vllm']),
       qdrant: asString(values['port-qdrant']),
       hermes: asString(values['port-hermes']),
       nod: asString(values['port-nod']),
@@ -232,7 +235,7 @@ function applyEnv(
       flags[key] = raw.split(',').map((item) => item.trim()).filter((item) => item.length > 0)
       continue
     }
-    const key = option.name as 'name' | 'dir' | 'gpu' | 'embedding' | 'bind'
+    const key = option.name as 'name' | 'dir' | 'gpu' | 'embedding' | 'bind' | 'serve'
     if (flags[key] !== undefined) continue
     const text = raw.trim()
     if (text) flags[key] = text

@@ -26,6 +26,12 @@ function ollamaService(gpu: ProjectOptions['gpu']): string {
   return 'ollama-cpu'
 }
 
+function vllmService(gpu: ProjectOptions['gpu']): string {
+  if (gpu === 'nvidia') return 'vllm-gpu'
+  if (gpu === 'amd') return 'vllm-gpu-amd'
+  return 'vllm-cpu'
+}
+
 /** Services the deck may health-check and start, stop, or restart. */
 export function deckServices(options: ProjectOptions): DeckService[] {
   const services: DeckService[] = []
@@ -70,7 +76,16 @@ export function deckServices(options: ProjectOptions): DeckService[] {
       publicUrl: publicUrl(bind, options.ports.hermes),
     })
   }
-  if (options.ollama) {
+  if (options.ollama && options.serve === 'vllm') {
+    services.push({
+      id: 'vllm',
+      label: 'vLLM',
+      role: 'Models',
+      compose: [vllmService(options.gpu)],
+      probe: { url: 'http://vllm:8000/v1/models' },
+      publicUrl: publicUrl(bind, options.ports.vllm),
+    })
+  } else if (options.ollama) {
     services.push({
       id: 'ollama',
       label: 'Ollama',

@@ -13,10 +13,10 @@ export function renderSummary(options: ProjectOptions): string {
     `Project: ${options.name}`,
     `Directory: ${options.directory}`,
     `Harnesses: ${options.harnesses.join(', ')}`,
-    `Ollama: ${options.ollama ? options.gpu : 'off'}`,
+    `Model server: ${options.ollama ? `${options.serve} ${options.gpu}` : 'off'}`,
   ]
   if (options.ollama) {
-    const pulls = pullModelList(options)
+    const pulls = options.serve === 'vllm' ? options.models : pullModelList(options)
     lines.push(`Models: ${pulls.length > 0 ? pulls.join(', ') : 'none'}`)
   }
   lines.push(`Qdrant: ${options.rag ? 'on' : 'off'}`)

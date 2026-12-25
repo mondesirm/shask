@@ -1,17 +1,18 @@
-import { VERSIONS, providerEnv } from './catalog.js'
+import { VERSIONS, providerEnv, usesOllama, usesVllm, vllmModelId } from './catalog.js'
 import { composeProfiles, composeProjectName, volumeAssignments } from './compose.js'
 import { secretGroups } from './secrets.js'
 import type { ProjectOptions } from './types.js'
 
-export function pullModelList(options: Pick<ProjectOptions, 'ollama' | 'models' | 'embedding'>): string[] {
-  if (!options.ollama) return []
+export function pullModelList(options: Pick<ProjectOptions, 'ollama' | 'models' | 'embedding'> & Partial<Pick<ProjectOptions, 'serve'>>): string[] {
+  if (!usesOllama(options)) return []
   const models = [...options.models]
   if (options.embedding && !models.includes(options.embedding)) models.push(options.embedding)
   return models
 }
 
 export function exampleValues(
-  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'providers' | 'searxng' | 'queue'> &
+    Partial<Pick<ProjectOptions, 'ollama' | 'serve'>>,
 ): Record<string, string> {
   const values: Record<string, string> = {}
   for (const group of secretGroups(options)) {
@@ -55,7 +56,9 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
   lines.push(line('BIND_ADDRESS', options.bindAddress))
   lines.push(line('SHASK_PROVIDERS', options.providers.join(',')))
   lines.push(line('COMPOSE_PROFILES', composeProfiles(options).join(',')))
-  lines.push(line('OLLAMA_ENABLED', flag(options.ollama)))
+  lines.push(line('SHASK_SERVE', options.ollama ? options.serve : 'ollama'))
+  lines.push(line('OLLAMA_ENABLED', flag(usesOllama(options))))
+  lines.push(line('VLLM_ENABLED', flag(usesVllm(options))))
   lines.push(line('QDRANT_ENABLED', flag(options.rag)))
   lines.push(line('OPEN_WEBUI_ENABLED', flag(options.webui)))
   lines.push(line('SHASK_PANEL', flag(options.panel)))
@@ -120,7 +123,7 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('N8N_INSTANCE_AI_SEARXNG_URL', 'http://searxng:8080'))
   }
 
-  if (options.ollama) {
+  if (usesOllama(options)) {
     lines.push('')
     lines.push('# Ollama. COMPOSE_PROFILES selects the cpu, NVIDIA, or AMD service.')
     lines.push('# Enable one Ollama profile at a time. They publish the same host port.')
@@ -132,6 +135,23 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('OLLAMA_CHAT_MODELS', options.models.join(' ')))
     lines.push(line('OLLAMA_PULL_MODELS', pullModelList(options).join(' ')))
     if (options.rag) lines.push(line('EMBEDDING_MODEL', options.embedding ?? ''))
+  }
+
+  if (usesVllm(options)) {
+    lines.push('')
+    lines.push('# vLLM. COMPOSE_PROFILES selects the cpu, NVIDIA, or AMD service.')
+    lines.push('# CPU is the default. NVIDIA and AMD reuse the same --gpu choice as Ollama.')
+    lines.push('# HF_TOKEN is optional. Set it for gated Hugging Face models. It is not a flag.')
+    lines.push(line('VLLM_GPU', options.gpu))
+    lines.push(line('VLLM_VERSION', VERSIONS.vllm))
+    lines.push(line('VLLM_NVIDIA_VERSION', VERSIONS.vllm))
+    lines.push(line('VLLM_ROCM_VERSION', VERSIONS.vllm))
+    lines.push(line('VLLM_PORT', String(options.ports.vllm)))
+    lines.push(line('VLLM_MODEL', vllmModelId(options.models[0] ?? '')))
+    lines.push(line('VLLM_CHAT_MODELS', options.models.join(' ')))
+    lines.push(line('VLLM_MAX_MODEL_LEN', '2048'))
+    lines.push(line('VLLM_API_KEY', 'none'))
+    lines.push(line('HF_TOKEN', values.HF_TOKEN ?? options.hfToken ?? ''))
   }
 
   if (options.rag) {
@@ -189,7 +209,7 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
 
   if (options.webui) {
     lines.push('')
-    lines.push('# Open WebUI. Ollama is on the compose network. Hermes, when selected, is an OpenAI-compatible API.')
+    lines.push('# Open WebUI. The local model server is on the compose network. Hermes, when selected, is an OpenAI-compatible API.')
     lines.push(line('OPEN_WEBUI_TAG', VERSIONS.openWebui))
     lines.push(line('OPEN_WEBUI_PORT', String(options.ports.webui)))
   }
