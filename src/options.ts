@@ -30,6 +30,9 @@ export function assertOptions(options: ProjectOptions): void {
     if (options.serve === 'vllm' && options.models.length === 0) {
       errors.push('vLLM needs a chat model')
     }
+    if (options.serve === 'vllm' && options.models.length > 1) {
+      errors.push('vLLM serves one chat model. Pass a single --models value')
+    }
     const gpuError = validateGpu(options.gpu)
     if (gpuError) errors.push(gpuError)
   } else if (options.models.length > 0) {

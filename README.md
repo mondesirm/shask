@@ -93,7 +93,7 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--harness <id>` | `-H` | `SHASK_HARNESS` | `n8n`, `nod`, `hermes`. Repeat the flag, or separate ids with commas. At least one |
 | `--ollama` / `--no-ollama` | `-o` | `SHASK_OLLAMA` | Local model server. Default with `--yes`: yes |
 | `--serve <ollama\|vllm>` | | `SHASK_SERVE` | Model server. `ollama` or `vllm`. Default with `--yes`: `ollama` |
-| `--models <model>` | `-m` | `SHASK_MODELS` | Chat model to pull. Repeat the flag, or use commas. At most 3. Empty pulls none. Default with `--yes`: `llama3.2:3b`. vLLM also accepts a Hugging Face id |
+| `--models <model>` | `-m` | `SHASK_MODELS` | Chat model to pull. Repeat the flag, or use commas. At most 3 with Ollama. Empty pulls none. Default with `--yes`: `llama3.2:3b`. vLLM serves one model and also accepts a Hugging Face id |
 | `--gpu <cpu\|nvidia\|amd>` | `-G` | `SHASK_GPU` | Hardware profile written to `COMPOSE_PROFILES`. Default with `--yes`: `cpu` |
 | `--providers <id>` | `-P` | `SHASK_PROVIDERS` | `openai`, `anthropic`, `google`, `openrouter`, `groq`, `mistral`. Repeat the flag, or use commas. Empty selects none |
 | `--rag` / `--no-rag` | `-r` | `SHASK_RAG` | Qdrant. Default with `--yes`: yes |
