@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.0] - 2026-12-26
 
+### Fixed
+
+- The demo workflow uses the chat model the stack pulls. The default is `llama3.2:3b`.
+
 ### Added
 
 - The CLI prints a SHASK banner and the subheader `Self-hosted AI Starter Kit` at the start of `npx @mondesirm/create-shask`, `create-shask`, `init-shask`, and `npm init @mondesirm/shask`. `--help` shows the same banner. `--version` still prints only the version.
