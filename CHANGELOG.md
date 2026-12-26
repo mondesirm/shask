@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local Ollama, Local vLLM, and Local Qdrant credentials are imported only when those services are selected.
 - `scripts/gen-secrets.sh` rotates `QUEUE_BULL_REDIS_PASSWORD` together with `REDIS_PASSWORD`.
 - The `ssh railway.new` prompt clones main and runs the local CLI with `--caddy`, because published npm 0.3.0 rejects that flag.
+- `--serve vllm` accepts one chat model. A second `--models` value is rejected because vLLM serves one model per process.
 
 ### Added
 

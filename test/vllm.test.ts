@@ -139,4 +139,28 @@ describe('vLLM serving option', () => {
       }),
     ).rejects.toThrow(/vLLM needs a chat model/)
   })
+
+  it('rejects more than one chat model when serving vLLM', async () => {
+    await expect(
+      collectOptions({
+        flags: parseArgs([
+          '--yes',
+          '--serve',
+          'vllm',
+          '--models',
+          'llama3.2:3b,qwen3:8b',
+          '--name',
+          'demo',
+          '--dir',
+          'demo',
+        ]),
+        io: silentIo(),
+        cwd: tempDir(),
+        isTTY: false,
+        prereqs: ready,
+        probe: emptyProbe(),
+        isPortFree: async () => true,
+      }),
+    ).rejects.toThrow(/vLLM serves one chat model/)
+  })
 })
