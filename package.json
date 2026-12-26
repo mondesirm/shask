@@ -1,7 +1,7 @@
 {
   "name": "@mondesirm/create-shask",
-  "version": "0.3.0",
-  "description": "Scaffold a local Shask stack: n8n, Nod, Hermes, Ollama, and Qdrant, plus an optional service control panel.",
+  "version": "0.4.0",
+  "description": "Scaffold a local Shask stack: n8n, Nod, Hermes, Ollama or vLLM, Qdrant, SearXNG, Caddy, n8n queue mode, and an optional service control panel.",
   "type": "module",
   "bin": {
     "create-shask": "./bin/create-shask.js",

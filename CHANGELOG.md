@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Added
 
 - The CLI prints a SHASK banner and the subheader `Self-hosted AI Starter Kit` at the start of `npx @mondesirm/create-shask`, `create-shask`, `init-shask`, and `npm init @mondesirm/shask`. `--help` shows the same banner. `--version` still prints only the version.
@@ -51,4 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated `docker-compose.yml`, `.env`, `.env.example`, and a project README that lists only the selected services.
 - Release tooling: Keep a Changelog, `npm version` docs check, and a tag-triggered publish workflow with npm provenance.
 
+[Unreleased]: https://github.com/mondesirm/shask/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mondesirm/shask/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/mondesirm/shask/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/mondesirm/shask/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mondesirm/shask/releases/tag/v0.1.0
