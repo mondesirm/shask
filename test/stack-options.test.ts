@@ -86,6 +86,11 @@ describe('caddy, queue, searxng, and credentials', () => {
     expect(caddyfile).toContain('handle_path /qdrant*')
     expect(caddyfile).toContain('handle_path /searxng*')
     expect(caddyfile).toContain('handle_path /panel*')
+    expect(env).toContain('N8N_PATH=/n8n/')
+    expect(env).toContain('N8N_PROXY_HOPS=1')
+    expect(env).toContain('N8N_EDITOR_BASE_URL=http://localhost:8080/n8n/')
+    expect(env).toContain('SEARXNG_BASE_URL=http://localhost:8080/searxng/')
+    expect(env).toContain('PANEL_BASE_PATH=/panel')
     expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Redis', 'Local SearXNG'])
     const redis = JSON.parse(
       readFileSync(join(directory, 'n8n', 'shared', 'credentials', 'rdIsLocalCred001.json'), 'utf8'),

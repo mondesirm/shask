@@ -77,10 +77,12 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('N8N_SANDBOX_VERSION', VERSIONS.n8nSandbox))
     lines.push(line('N8N_PORT', String(options.ports.n8n)))
     const n8nPublic = options.caddy
-      ? `http://localhost:${options.ports.caddy}/n8n`
-      : `http://localhost:${options.ports.n8n}`
+      ? `http://localhost:${options.ports.caddy}/n8n/`
+      : `http://localhost:${options.ports.n8n}/`
     lines.push(line('N8N_EDITOR_BASE_URL', n8nPublic))
     lines.push(line('N8N_WEBHOOK_URL', n8nPublic))
+    lines.push(line('N8N_PATH', options.caddy ? '/n8n/' : '/'))
+    lines.push(line('N8N_PROXY_HOPS', options.caddy ? '1' : '0'))
     lines.push(line('POSTGRES_USER', 'n8n'))
     lines.push(line('POSTGRES_PASSWORD', values.POSTGRES_PASSWORD ?? ''))
     lines.push(line('POSTGRES_DB', 'n8n'))
@@ -120,6 +122,14 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push(line('SEARXNG_VERSION', VERSIONS.searxng))
     lines.push(line('SEARXNG_PORT', String(options.ports.searxng)))
     lines.push(line('SEARXNG_SECRET', values.SEARXNG_SECRET ?? ''))
+    lines.push(
+      line(
+        'SEARXNG_BASE_URL',
+        options.caddy
+          ? `http://localhost:${options.ports.caddy}/searxng/`
+          : `http://localhost:${options.ports.searxng}/`,
+      ),
+    )
     lines.push(line('N8N_INSTANCE_AI_SEARXNG_URL', 'http://searxng:8080'))
   }
 
@@ -213,6 +223,7 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push('# Open WebUI. The local model server is on the compose network. Hermes, when selected, is an OpenAI-compatible API.')
     lines.push(line('OPEN_WEBUI_TAG', VERSIONS.openWebui))
     lines.push(line('OPEN_WEBUI_PORT', String(options.ports.webui)))
+    lines.push(line('WEBUI_URL', `http://localhost:${options.ports.webui}`))
   }
 
   if (options.panel) {
@@ -220,6 +231,7 @@ export function renderEnv(options: ProjectOptions, values: Record<string, string
     lines.push('# Deck. The panel container mounts the Docker socket and only controls this Compose project.')
     lines.push(line('PANEL_NODE_IMAGE', 'node:22-bookworm-slim'))
     lines.push(line('PANEL_PORT', String(options.ports.panel)))
+    lines.push(line('PANEL_BASE_PATH', options.caddy ? '/panel' : '/'))
   }
 
   if (options.caddy) {
