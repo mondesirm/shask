@@ -229,6 +229,30 @@ describe('generateProject', () => {
     expect(config.providers).toEqual(['openai'])
   })
 
+  it('points the demo workflow at the chat model the stack pulls', () => {
+    const directory = tempDir()
+    generateProject(sample({ directory, models: ['llama3.2:3b'] }), '0.4.0', () => 'a'.repeat(64))
+    const workflow = JSON.parse(
+      readFileSync(join(directory, 'n8n', 'shared', 'workflows', 'srOnR8PAY3u4RSwb.json'), 'utf8'),
+    ) as { nodes: Array<{ name: string; parameters?: { model?: string } }> }
+    const env = readFileSync(join(directory, '.env'), 'utf8')
+    const pulled = /^OLLAMA_PULL_MODELS=(.*)$/m.exec(env)?.[1]?.replaceAll('"', '').split(' ')[0]
+    const demo = workflow.nodes.find((node) => node.name === 'Ollama Chat Model')?.parameters?.model
+    expect(demo).toBe('llama3.2:3b')
+    expect(demo).toBe(pulled)
+
+    const other = tempDir()
+    generateProject(sample({ directory: other, models: ['qwen3:8b'] }), '0.4.0', () => 'a'.repeat(64))
+    const otherWorkflow = JSON.parse(
+      readFileSync(join(other, 'n8n', 'shared', 'workflows', 'srOnR8PAY3u4RSwb.json'), 'utf8'),
+    ) as { nodes: Array<{ name: string; parameters?: { model?: string } }> }
+    const otherEnv = readFileSync(join(other, '.env'), 'utf8')
+    const otherPulled = /^OLLAMA_PULL_MODELS=(.*)$/m.exec(otherEnv)?.[1]?.replaceAll('"', '').split(' ')[0]
+    const otherDemo = otherWorkflow.nodes.find((node) => node.name === 'Ollama Chat Model')?.parameters?.model
+    expect(otherDemo).toBe('qwen3:8b')
+    expect(otherDemo).toBe(otherPulled)
+  })
+
   it('omits unselected services from the compose file and the project readme', () => {
     const directory = tempDir()
     generateProject(

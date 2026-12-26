@@ -72,6 +72,8 @@ export function generateProject(
     }
     if (usesVllm(options)) {
       write('n8n/shared/workflows/srOnR8PAY3u4RSwb.json', renderVllmDemoWorkflow(options))
+    } else if (options.ollama) {
+      write('n8n/shared/workflows/srOnR8PAY3u4RSwb.json', renderOllamaDemoWorkflow(options))
     }
   }
   if (options.caddy) {
@@ -181,6 +183,21 @@ function nodReadme(): string {
 
 \`scripts/setup-nod.sh\` copies \`docker-proxy.mjs\` from the n8n-io/nod checkout into this directory. Compose mounts that file into the runtime container. It is gitignored because setup regenerates it from the cloned revision.
 `
+}
+
+function renderOllamaDemoWorkflow(options: ProjectOptions): string {
+  const workflow = JSON.parse(
+    readFileSync(join(templatesRoot(), 'n8n', 'shared', 'workflows', 'srOnR8PAY3u4RSwb.json'), 'utf8'),
+  ) as {
+    nodes: Array<Record<string, unknown>>
+  }
+  const model = options.models[0] ?? 'llama3.2:3b'
+  workflow.nodes = workflow.nodes.map((node) => {
+    if (node.name !== 'Ollama Chat Model') return node
+    const parameters = (node.parameters ?? {}) as Record<string, unknown>
+    return { ...node, parameters: { ...parameters, model } }
+  })
+  return `${JSON.stringify(workflow, null, 2)}\n`
 }
 
 function renderVllmDemoWorkflow(options: ProjectOptions): string {
