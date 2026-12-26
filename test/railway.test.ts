@@ -79,7 +79,7 @@ describe('railway deploy config', () => {
 
   it('links the readme at this version', () => {
     const readme = text('../README.md')
-    expect(readme).toContain('Version 0.3.0')
+    expect(readme).toContain('Version 0.4.0')
     expect(readme).toContain('docs/railway.md')
     expect(readme).toContain('.railway/railway.ts')
     expect(readme).toContain('deploy/railway/docker-compose.yml')

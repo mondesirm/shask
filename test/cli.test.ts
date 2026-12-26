@@ -21,7 +21,7 @@ describe('docs', () => {
       bin: Record<string, string>
     }
     expect(pkg.name).toBe('@mondesirm/create-shask')
-    expect(pkg.version).toBe('0.3.0')
+    expect(pkg.version).toBe('0.4.0')
     expect(pkg.bin['create-shask']).toBe('./bin/create-shask.js')
     expect(pkg.bin['init-shask']).toBe('./bin/create-shask.js')
     const result = spawnSync(process.execPath, ['scripts/check-release-docs.mjs'], {
@@ -29,6 +29,59 @@ describe('docs', () => {
       encoding: 'utf8',
     })
     expect(result.status).toBe(0)
+  })
+
+  it('fails check:docs when README still claims the old version while documenting an Unreleased flag', () => {
+    const root = fileURLToPath(new URL('..', import.meta.url))
+    const fixture = mkdtempSync(join(tmpdir(), 'shask-docs-'))
+    try {
+      writeFileSync(join(fixture, 'package.json'), JSON.stringify({ version: '0.3.0' }))
+      writeFileSync(
+        join(fixture, 'README.md'),
+        [
+          '# @mondesirm/create-shask',
+          '',
+          'Version 0.3.0. [Changelog](CHANGELOG.md).',
+          '',
+          '## Usage',
+          '## Options',
+          '| `--caddy` / `--no-caddy` | Caddy reverse proxy |',
+          '## Prerequisites',
+          '## Changelog',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(fixture, 'CHANGELOG.md'),
+        [
+          '# Changelog',
+          '',
+          '## [Unreleased]',
+          '',
+          '### Added',
+          '',
+          '- Optional Caddy (`--caddy` / `--no-caddy`).',
+          '',
+          '## [0.3.0] - 2026-12-14',
+          '',
+          '[0.3.0]: https://github.com/mondesirm/shask/compare/v0.2.0...v0.3.0',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(fixture, 'CONTRIBUTING.md'),
+        'Update README.md and CHANGELOG.md. Run npm version.\n',
+      )
+      const result = spawnSync(process.execPath, ['scripts/check-release-docs.mjs'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, CHECK_DOCS_ROOT: fixture },
+      })
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toMatch(/0\.3\.0/)
+      expect(result.stderr).toMatch(/--caddy|Unreleased/)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
   })
 
   it('mentions every flag in the readme', () => {
@@ -52,9 +105,9 @@ describe('cli', () => {
     try {
       expect(await main(['--version'])).toBe(0)
       expect(await main(['--help'])).toBe(0)
-      expect(logs.join('\n')).toContain('0.3.0')
+      expect(logs.join('\n')).toContain('0.4.0')
       expect(logs.join('\n')).toContain('--harness')
-      expect(logs[0]).toBe('0.3.0')
+      expect(logs[0]).toBe('0.4.0')
       expect(logs.join('\n')).toContain(BANNER_ART[0])
       expect(logs.join('\n')).toContain(BANNER_SUBHEADER)
     } finally {

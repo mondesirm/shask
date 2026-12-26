@@ -1,6 +1,6 @@
 # @mondesirm/create-shask
 
-Version 0.3.0. [Changelog](CHANGELOG.md).
+Version 0.4.0. [Changelog](CHANGELOG.md).
 
 `@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama or vLLM, Qdrant, Open WebUI, Caddy, and n8n queue mode. Ollama is the default model server. n8n includes SearXNG unless you turn it off. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. Caddy, queue mode, and the deck are off unless you ask for them. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
 
@@ -89,7 +89,7 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--yes` | `-y` | `SHASK_YES`, and npm's `-y` | Accept defaults for any choice you did not set |
 | `--name <name>` | `-n` | `SHASK_NAME` | Project name. Lowercase letters, numbers, dots, underscores, hyphens |
 | `--dir <path>` | `-d` | `SHASK_DIR` | Target directory. The first positional argument sets this too |
-| `--force` | `-f` | `SHASK_FORCE` | Write into a directory that already has files |
+| `--force` / `--no-force` | `-f` | `SHASK_FORCE` | Write into a directory that already has files |
 | `--harness <id>` | `-H` | `SHASK_HARNESS` | `n8n`, `nod`, `hermes`. Repeat the flag, or separate ids with commas. At least one |
 | `--ollama` / `--no-ollama` | `-o` | `SHASK_OLLAMA` | Local model server. Default with `--yes`: yes |
 | `--serve <ollama\|vllm>` | | `SHASK_SERVE` | Model server. `ollama` or `vllm`. Default with `--yes`: `ollama` |
@@ -162,7 +162,7 @@ npm pack --dry-run
 
 ## Changelog
 
-Changes are recorded in [CHANGELOG.md](CHANGELOG.md). The `0.3.0` section is the change in this version.
+Changes are recorded in [CHANGELOG.md](CHANGELOG.md). The `0.4.0` section is the change in this version.
 
 Update the README and the changelog together on every version bump. The checklist and the `npm version` hook are in [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check:docs` fails when `package.json`, `README.md`, and `CHANGELOG.md` disagree, and CI runs that check.
 

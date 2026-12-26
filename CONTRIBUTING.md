@@ -6,7 +6,7 @@ Every version bump updates the docs in the same change as `package.json`:
 
 1. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` for the version you are about to release. Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Leave older sections in place.
 2. Update `README.md` so it describes only what that version does. It must contain `Version x.y.z`, the `## Usage`, `## Options`, `## Prerequisites`, and `## Changelog` headings, and a link to `CHANGELOG.md`.
-3. Run `npm run check:docs`. It fails if `README.md` or `CHANGELOG.md` does not mention the version in `package.json`. CI runs the same check.
+3. Run `npm run check:docs`. It fails if `README.md` or `CHANGELOG.md` does not mention the version in `package.json`, if `CHANGELOG.md` still has Unreleased notes while `package.json` is the last released version, or if `README.md` still claims that old version while documenting an Unreleased flag. CI runs the same check.
 
 Do the README and changelog edits before `npm version`, using the version you are about to pass. `npm version` rewrites `package.json`, then the `version` script runs `check:docs` and stages `README.md` and `CHANGELOG.md` into the release commit.
 
@@ -19,9 +19,9 @@ The repository secret `NPM_TOKEN` must be an automation token with permission to
 ```bash
 npm test
 npm run check:docs
-npm version 0.3.0
+npm version 0.4.0
 git push origin main
-git push origin v0.3.0
+git push origin v0.4.0
 ```
 
 `npm version` runs the test suite (`preversion`) and the docs check (`version`). If the docs check fails, fix `CHANGELOG.md` and `README.md` and run it again. Pushing the tag is what publishes.
