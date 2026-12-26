@@ -47,7 +47,7 @@ function credential(
 }
 
 export function n8nCredentials(
-  options: Pick<ProjectOptions, 'harnesses' | 'searxng' | 'queue' | 'ollama' | 'serve'>,
+  options: Pick<ProjectOptions, 'harnesses' | 'searxng' | 'queue' | 'ollama' | 'serve' | 'rag'>,
   redisPassword: string,
 ): N8nCredentialFile[] {
   if (!options.harnesses.includes('n8n')) return []
@@ -62,7 +62,7 @@ export function n8nCredentials(
         [{ nodeType: '@n8n/n8n-nodes-langchain.lmChatOpenAi', date: '2024-02-23T16:26:58.927Z' }],
       ),
     )
-  } else {
+  } else if (options.ollama) {
     files.push(
       credential(
         'xHuYe0MDGOs9IpBW',
@@ -76,15 +76,17 @@ export function n8nCredentials(
       ),
     )
   }
-  files.push(
-    credential(
-      'sFfERYppMeBnFNeA',
-      'Local Qdrant',
-      'qdrantApi',
-      { qdrantUrl: 'http://qdrant:6333/' },
-      [{ nodeType: '@n8n/n8n-nodes-langchain.vectorStoreQdrant', date: STAMP }],
-    ),
-  )
+  if (options.rag) {
+    files.push(
+      credential(
+        'sFfERYppMeBnFNeA',
+        'Local Qdrant',
+        'qdrantApi',
+        { qdrantUrl: 'http://qdrant:6333/' },
+        [{ nodeType: '@n8n/n8n-nodes-langchain.vectorStoreQdrant', date: STAMP }],
+      ),
+    )
+  }
   if (options.searxng) {
     files.push(
       credential(
