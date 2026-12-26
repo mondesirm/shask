@@ -69,7 +69,7 @@ describe('harness setup scripts', () => {
     })
     expect(result.status, result.stderr).toBe(0)
     const log = readFileSync(dockerLog, 'utf8')
-    expect(log).toContain('pull nousresearch/hermes-agent:latest')
+    expect(log).toContain('pull nousresearch/hermes-agent:v1.1.1')
     expect(log).toContain('hermes/config.yaml:/opt/data/config.yaml:ro')
     expect(log).toContain('--version')
     expect(log).toContain('compose --profile hermes config --quiet')

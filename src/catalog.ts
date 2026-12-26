@@ -165,8 +165,8 @@ export const VERSIONS = {
   searxng: '2026.11.23-a7163d091',
   postgres: '18-alpine',
   nodPostgres: '17-alpine',
-  hermes: 'latest',
-  openWebui: 'main',
+  hermes: 'v1.1.1',
+  openWebui: 'v0.14.3',
   caddy: '2.10.2-alpine',
   redis: '7.4.7-alpine',
 } as const
