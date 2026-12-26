@@ -124,3 +124,66 @@ jobs:
       - name: Stop the smoke stack
         if: always()
         run: docker compose --project-directory /tmp/shask-smoke --profile hermes --profile qdrant --profile panel down -v
+
+  # Nod image builds stay out of this job. They clone n8n-io/nod and build three images.
+  smoke-n8n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and build
+        run: npm ci && npm run build
+
+      - name: Start default n8n with SearXNG
+        run: |
+          node bin/create-shask.js /tmp/shask-n8n --yes --no-git --no-install \
+            --name smoke-n8n --force --start
+
+      - name: Probe n8n and SearXNG
+        run: |
+          for _ in $(seq 1 48); do
+            if sh /tmp/shask-n8n/scripts/check-endpoints.sh; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose --project-directory /tmp/shask-n8n logs
+          exit 1
+
+      - name: Stop the default n8n stack
+        if: always()
+        run: docker compose --project-directory /tmp/shask-n8n down -v
+
+      - name: Compose config and start Caddy with queue mode
+        run: |
+          node bin/create-shask.js /tmp/shask-caddy-queue --yes --no-git --no-setup --no-install \
+            --harness n8n --caddy --queue --searxng --no-ollama --no-rag --name smoke-caddy --force
+          docker compose --project-directory /tmp/shask-caddy-queue config --quiet
+          docker compose --project-directory /tmp/shask-caddy-queue config | grep -q 'caddy:'
+          docker compose --project-directory /tmp/shask-caddy-queue config | grep -q 'redis:'
+          docker compose --project-directory /tmp/shask-caddy-queue config | grep -q 'n8n-worker:'
+          docker compose --project-directory /tmp/shask-caddy-queue up -d
+
+      - name: Probe Caddy, n8n, SearXNG, and Redis
+        run: |
+          for _ in $(seq 1 48); do
+            if sh /tmp/shask-caddy-queue/scripts/check-endpoints.sh \
+              && docker compose --project-directory /tmp/shask-caddy-queue exec -T redis \
+                redis-cli -a "$(grep '^REDIS_PASSWORD=' /tmp/shask-caddy-queue/.env | cut -d= -f2)" ping | grep -q PONG; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose --project-directory /tmp/shask-caddy-queue logs
+          exit 1
+
+      - name: Stop the Caddy queue stack
+        if: always()
+        run: docker compose --project-directory /tmp/shask-caddy-queue --profile n8n --profile caddy --profile searxng down -v
+
