@@ -157,11 +157,20 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
     lines.push(`Open the editor at http://localhost:${options.ports.n8n}/ and the demo workflow at http://localhost:${options.ports.n8n}/workflow/srOnR8PAY3u4RSwb.`)
     lines.push('')
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
-    lines.push(
-      options.searxng
-        ? `Imported credential names: ${usesVllm(options) ? 'Local vLLM' : 'Local Ollama'}, Local Qdrant, and Local SearXNG.`
-        : `Imported credential names: ${usesVllm(options) ? 'Local vLLM' : 'Local Ollama'} and Local Qdrant.`,
-    )
+    const imported = [
+      options.ollama ? (usesVllm(options) ? 'Local vLLM' : 'Local Ollama') : '',
+      options.rag ? 'Local Qdrant' : '',
+      options.searxng ? 'Local SearXNG' : '',
+    ].filter(Boolean)
+    if (imported.length === 0) {
+      lines.push('No demo credentials are imported for the services selected in this project.')
+    } else if (imported.length === 1) {
+      lines.push(`Imported credential names: ${imported[0]}.`)
+    } else if (imported.length === 2) {
+      lines.push(`Imported credential names: ${imported[0]} and ${imported[1]}.`)
+    } else {
+      lines.push(`Imported credential names: ${imported.slice(0, -1).join(', ')}, and ${imported.at(-1)}.`)
+    }
     if (options.queue) lines.push('Queue mode adds Redis, an n8n worker, and the Local Redis credential.')
     lines.push(`\`${runScript(options.packageManager, 'secrets')}\` keeps that key. \`./scripts/gen-secrets.sh --rotate-encryption-key\` replaces it and the demo credentials stop decrypting.`)
     lines.push('')

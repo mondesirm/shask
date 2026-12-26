@@ -139,6 +139,27 @@ describe('caddy, queue, searxng, and credentials', () => {
     ).rejects.toThrow(/SearXNG requires n8n/)
   })
 
+  it('omits Local Ollama and Local Qdrant when those services are off', () => {
+    const directory = tempDir()
+    generateProject(
+      sample({
+        directory,
+        ollama: false,
+        models: [],
+        rag: false,
+        embedding: null,
+        searxng: true,
+      }),
+      '0.4.0',
+      () => 'a'.repeat(64),
+    )
+    expect(credentialNames(directory)).toEqual(['Local SearXNG'])
+    const readme = readFileSync(join(directory, 'README.md'), 'utf8')
+    expect(readme).toContain('Imported credential names: Local SearXNG.')
+    expect(readme).not.toContain('Local Ollama')
+    expect(readme).not.toContain('Local Qdrant')
+  })
+
   it('parses the new flags and SHASK_* defaults', () => {
     const flags = parseArgs(['--caddy', '--queue', '--searxng', '--port-caddy', '8088', '--port-searxng', '8089'])
     expect(flags.caddy).toBe(true)
