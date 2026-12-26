@@ -196,7 +196,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 docker version >/dev/null
 
-IMAGE="nousresearch/hermes-agent:\${HERMES_TAG:-latest}"
+IMAGE="nousresearch/hermes-agent:\${HERMES_TAG:-v1.1.1}"
 docker pull "$IMAGE"
 docker run --rm \\
   -v "$ROOT/hermes/config.yaml:/opt/data/config.yaml:ro" \\

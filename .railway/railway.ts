@@ -12,7 +12,7 @@ const imageTag = {
   runners: "ghcr.io/n8n-io/runners:2.48.8",
   searxng: "searxng/searxng:2026.11.23-a7163d091",
   qdrant: "qdrant/qdrant:v1.20.2",
-  openWebui: "ghcr.io/open-webui/open-webui:main",
+  openWebui: "ghcr.io/open-webui/open-webui:v0.14.3",
 } as const;
 
 export default defineRailway(() => {
