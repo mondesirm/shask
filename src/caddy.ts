@@ -3,6 +3,8 @@ import type { ProjectOptions } from './types.js'
 interface Route {
   path: string
   upstream: string
+  /** When true, Caddy keeps the path prefix so the app can serve under it. */
+  keepPrefix?: boolean
 }
 
 function routes(options: ProjectOptions): Route[] {
@@ -25,7 +27,7 @@ export function caddyPublicUrl(options: ProjectOptions, path: string): string {
   return `http://127.0.0.1:${options.ports.caddy}/${path}`
 }
 
-/** HTTP Caddyfile. Each selected service is on its own path. Prefixes are stripped before proxying. */
+/** HTTP Caddyfile. Each selected service is on its own path. Prefixes are stripped before proxying. n8n serves under N8N_PATH. */
 export function renderCaddyfile(options: ProjectOptions): string {
   const lines = [
     '{',
@@ -39,9 +41,18 @@ export function renderCaddyfile(options: ProjectOptions): string {
     '\t}',
   ]
   for (const route of routes(options)) {
-    lines.push(`\thandle_path /${route.path}* {`)
-    lines.push(`\t\treverse_proxy ${route.upstream}`)
-    lines.push('\t}')
+    if (route.path === 'panel' || route.path === 'webui' || route.path === 'searxng') {
+      lines.push(`\tredir /${route.path} /${route.path}/ 308`)
+    }
+    if (route.keepPrefix) {
+      lines.push(`\thandle /${route.path}* {`)
+      lines.push(`\t\treverse_proxy ${route.upstream}`)
+      lines.push('\t}')
+    } else {
+      lines.push(`\thandle_path /${route.path}* {`)
+      lines.push(`\t\treverse_proxy ${route.upstream}`)
+      lines.push('\t}')
+    }
   }
   lines.push('\thandle {')
   lines.push('\t\trespond "Not found" 404')

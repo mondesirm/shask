@@ -317,6 +317,7 @@ function renderSearxng(): string {
     restart: unless-stopped
     environment:
       SEARXNG_SECRET: \${SEARXNG_SECRET:-change-me-to-a-unique-secret}
+      SEARXNG_BASE_URL: \${SEARXNG_BASE_URL:-http://localhost:8081/}
     ports:
       - \${BIND_ADDRESS:-127.0.0.1}:\${SEARXNG_PORT:-8081}:8080
     volumes:
@@ -383,6 +384,7 @@ function renderWebui(options: ProjectOptions): string {
     restart: unless-stopped
     environment:
 ${env.join('\n')}
+      WEBUI_URL: \${WEBUI_URL:-http://localhost:3000}
     ports:
       - \${BIND_ADDRESS:-127.0.0.1}:\${OPEN_WEBUI_PORT:-3000}:8080
     volumes:
@@ -626,6 +628,7 @@ function renderPanel(options: ProjectOptions): string {
     environment:
       PANEL_HOST: "0.0.0.0"
       PANEL_LISTEN_PORT: "8787"
+      PANEL_BASE_PATH: \${PANEL_BASE_PATH:-/}
       STACK_ROOT: /stack
       COMPOSE_PROJECT_NAME: \${COMPOSE_PROJECT_NAME:-${composeProjectName(options.name)}}
       DOCKER_SOCKET: /var/run/docker.sock

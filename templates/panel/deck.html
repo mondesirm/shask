@@ -578,7 +578,7 @@
 
       async function refresh() {
         try {
-          const response = await fetch('/api/state', { cache: 'no-store' })
+          const response = await fetch('api/state', { cache: 'no-store' })
           if (!response.ok) throw new Error('state ' + response.status)
           render(await response.json())
         } catch (error) {
@@ -593,7 +593,7 @@
         bay.el.classList.add('busy')
         ticker(action + ' ' + id)
         try {
-          const response = await fetch('/api/services/' + id + '/' + action, {
+          const response = await fetch('api/services/' + id + '/' + action, {
             method: 'POST',
             headers: { 'x-shask-deck': '1' },
           })

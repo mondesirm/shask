@@ -79,6 +79,7 @@ export function assertOptions(options: ProjectOptions): void {
 export function publishedPorts(options: ProjectOptions): Array<{ name: PortName; port: number; url: string }> {
   return activePorts(options).map((name) => {
     const port = options.ports[name]
-    return { name, port, url: `http://127.0.0.1:${port}` }
+    const path = name === 'n8n' && options.caddy ? '/n8n/' : ''
+    return { name, port, url: `http://127.0.0.1:${port}${path}` }
   })
 }

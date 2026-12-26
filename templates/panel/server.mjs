@@ -259,6 +259,10 @@ export function createPanelServer(options) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://deck.local')
+      const base = (process.env.PANEL_BASE_PATH ?? '/').replace(/\/$/, '') || ''
+      if (base && (url.pathname === base || url.pathname.startsWith(`${base}/`))) {
+        url.pathname = url.pathname.slice(base.length) || '/'
+      }
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/deck.html')) {
         send(res, 200, html, 'text/html; charset=utf-8')
         return

@@ -154,7 +154,16 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.harnesses.includes('n8n')) {
     lines.push('## n8n')
     lines.push('')
-    lines.push(`Open the editor at http://localhost:${options.ports.n8n}/ and the demo workflow at http://localhost:${options.ports.n8n}/workflow/srOnR8PAY3u4RSwb.`)
+    const editor = options.caddy
+      ? `http://localhost:${options.ports.caddy}/n8n/`
+      : `http://localhost:${options.ports.n8n}/`
+    const workflow = options.caddy
+      ? `http://localhost:${options.ports.caddy}/n8n/workflow/srOnR8PAY3u4RSwb`
+      : `http://localhost:${options.ports.n8n}/workflow/srOnR8PAY3u4RSwb`
+    lines.push(`Open the editor at ${editor} and the demo workflow at ${workflow}.`)
+    if (options.caddy) {
+      lines.push(`The direct n8n port also serves the editor at http://localhost:${options.ports.n8n}/n8n/.`)
+    }
     lines.push('')
     lines.push('`n8n/shared` is mounted at `/data/shared`. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`.')
     const imported = [
@@ -217,7 +226,11 @@ export function renderProjectReadme(options: ProjectOptions, version: string): s
   if (options.panel) {
     lines.push('## Deck')
     lines.push('')
-    lines.push(`Open the control panel at http://127.0.0.1:${options.ports.panel}.`)
+    lines.push(
+      options.caddy
+        ? `Open the control panel at http://127.0.0.1:${options.ports.panel}/ or http://127.0.0.1:${options.ports.caddy}/panel/.`
+        : `Open the control panel at http://127.0.0.1:${options.ports.panel}.`,
+    )
     lines.push('It shows health for the services selected in this project and can start, stop, and restart their containers.')
     lines.push('The panel service mounts the Docker socket. It only talks to containers in this Compose project, and it binds to `BIND_ADDRESS`.')
     lines.push(`\`${runScript(options.packageManager, 'up')}\` starts the deck with the other services in \`COMPOSE_PROFILES\`. \`${runScript(options.packageManager, 'panel')}\` runs the same server on the host.`)
