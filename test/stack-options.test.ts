@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -137,6 +138,24 @@ describe('caddy, queue, searxng, and credentials', () => {
         isPortFree: async () => true,
       }),
     ).rejects.toThrow(/SearXNG requires n8n/)
+  })
+
+  it('rotates QUEUE_BULL_REDIS_PASSWORD together with REDIS_PASSWORD', () => {
+    const directory = tempDir()
+    generateProject(sample({ directory, queue: true }), '0.4.0', () => 'a'.repeat(64))
+    const before = readFileSync(join(directory, '.env'), 'utf8')
+    const beforeRedis = /^REDIS_PASSWORD=(.*)$/m.exec(before)?.[1]
+    const beforeQueue = /^QUEUE_BULL_REDIS_PASSWORD=(.*)$/m.exec(before)?.[1]
+    expect(beforeRedis).toBeTruthy()
+    expect(beforeQueue).toBe(beforeRedis)
+    const rotated = spawnSync('sh', ['./scripts/gen-secrets.sh'], { cwd: directory, encoding: 'utf8' })
+    expect(rotated.status, rotated.stderr).toBe(0)
+    const after = readFileSync(join(directory, '.env'), 'utf8')
+    const afterRedis = /^REDIS_PASSWORD=(.*)$/m.exec(after)?.[1]
+    const afterQueue = /^QUEUE_BULL_REDIS_PASSWORD=(.*)$/m.exec(after)?.[1]
+    expect(afterRedis).toBeTruthy()
+    expect(afterRedis).not.toBe(beforeRedis)
+    expect(afterQueue).toBe(afterRedis)
   })
 
   it('omits Local Ollama and Local Qdrant when those services are off', () => {
