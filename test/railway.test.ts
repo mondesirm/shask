@@ -64,10 +64,12 @@ describe('railway deploy config', () => {
     }
     expect(catalog.services.map((service) => service.probe.url)).toEqual([
       'http://n8n.railway.internal:5678/healthz',
+      'http://searxng.railway.internal:8080/',
       'http://ollama.railway.internal:11434/api/tags',
       'http://qdrant.railway.internal:6333/healthz',
       'http://open-webui.railway.internal:8080/health',
     ])
+    expect(catalog.services.map((service) => service.id)).toContain('searxng')
   })
 
   composeParse('is a compose file the CLI can parse', () => {
