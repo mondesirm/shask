@@ -7,6 +7,7 @@ export function runScript(pm: PackageManager, script: string): string {
 import type { ProjectOptions } from './types.js'
 import { publishedPorts } from './options.js'
 import { pullModelList } from './envfile.js'
+import { caddyRoutes } from './caddy.js'
 
 export function renderSummary(options: ProjectOptions): string {
   const lines = [
@@ -64,6 +65,12 @@ export function renderNextSteps(options: ProjectOptions, notes: string[]): strin
   }
   if (options.harnesses.includes('nod')) {
     lines.push(`nod: http://127.0.0.1:${options.ports.nod}/api/health (Bearer NOD_AUTH_TOKEN)`)
+  }
+  if (options.caddy) {
+    for (const route of caddyRoutes(options)) {
+      const path = route.name === 'n8n' ? `${route.url}/` : route.url
+      lines.push(`${route.name} via Caddy: ${path}`)
+    }
   }
   if (options.providers.length > 0) {
     const filled = options.providers.filter((id) => {
