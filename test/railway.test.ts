@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+const docker = spawnSync('docker', ['info'], { encoding: 'utf8' })
+const composeParse = docker.status === 0 ? it : it.skip
 
 function text(path: string): string {
   return readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -68,7 +70,7 @@ describe('railway deploy config', () => {
     ])
   })
 
-  it('is a compose file the CLI can parse', () => {
+  composeParse('is a compose file the CLI can parse', () => {
     const result = spawnSync(
       'docker',
       ['compose', '-f', 'deploy/railway/docker-compose.yml', 'config', '--quiet'],
