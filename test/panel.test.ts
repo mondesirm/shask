@@ -18,10 +18,11 @@ describe('deck catalog', () => {
         rag: true,
         webui: true,
         panel: true,
+        caddy: true,
         bindAddress: '0.0.0.0',
       }),
     )
-    expect(services.map((service) => service.id)).toEqual(['n8n', 'nod', 'hermes', 'ollama', 'qdrant', 'webui'])
+    expect(services.map((service) => service.id)).toEqual(['n8n', 'nod', 'hermes', 'ollama', 'qdrant', 'webui', 'caddy'])
     const n8n = services.find((service) => service.id === 'n8n')
     expect(n8n?.compose).toEqual(['postgres', 'sandbox-api', 'sandbox-runner-1', 'searxng', 'n8n', 'runners'])
     expect(n8n?.compose).not.toContain('sandbox-certs')

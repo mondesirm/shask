@@ -313,6 +313,11 @@ export function renderCheckScript(options: ProjectOptions): string {
     if (options.harnesses.includes('hermes')) {
       probes.push(`probe caddy-hermes "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/hermes/health"`)
     }
+    if (options.harnesses.includes('nod')) {
+      probes.push(
+        `probe caddy-nod "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/nod/api/health" "\${NOD_AUTH_TOKEN:-}"`,
+      )
+    }
     if (options.webui) {
       probes.push(`probe caddy-webui "http://127.0.0.1:\${CADDY_PORT:-${options.ports.caddy}}/webui/"`)
     }

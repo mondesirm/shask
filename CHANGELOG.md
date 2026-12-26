@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Railway deck catalog lists SearXNG, matching `.railway/railway.ts`.
 - Caddy serves the n8n editor at `/n8n/` with `N8N_PATH=/n8n/` and `N8N_PROXY_HOPS=1`. SearXNG, the deck, and Open WebUI get matching public base URLs.
 - CLI next steps print the Caddy path URLs, matching the generated project README.
+- The deck lists Caddy when it is selected. `scripts/check-endpoints.sh` probes `/nod` through Caddy when Nod and Caddy are both on.
 
 ### Added
 
