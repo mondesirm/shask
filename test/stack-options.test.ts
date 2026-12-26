@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { parseArgs } from '../src/args.js'
 import { generateProject } from '../src/generate.js'
 import { collectOptions } from '../src/prompts.js'
+import { renderNextSteps } from '../src/summary.js'
 import { emptyProbe, ready, sample, silentIo, tempDir } from './helpers.js'
 
 function credentialNames(directory: string): string[] {
@@ -91,6 +92,18 @@ describe('caddy, queue, searxng, and credentials', () => {
     expect(env).toContain('N8N_EDITOR_BASE_URL=http://localhost:8080/n8n/')
     expect(env).toContain('SEARXNG_BASE_URL=http://localhost:8080/searxng/')
     expect(env).toContain('PANEL_BASE_PATH=/panel')
+    const next = renderNextSteps(
+      sample({
+        directory,
+        caddy: true,
+        queue: true,
+        searxng: true,
+        panel: true,
+      }),
+      [],
+    )
+    expect(next).toContain('n8n via Caddy: http://127.0.0.1:8080/n8n/')
+    expect(next).toContain('panel via Caddy: http://127.0.0.1:8080/panel')
     expect(credentialNames(directory)).toEqual(['Local Ollama', 'Local Qdrant', 'Local Redis', 'Local SearXNG'])
     const redis = JSON.parse(
       readFileSync(join(directory, 'n8n', 'shared', 'credentials', 'rdIsLocalCred001.json'), 'utf8'),
