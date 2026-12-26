@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The demo workflow uses the chat model the stack pulls. The default is `llama3.2:3b`.
 - Local Ollama, Local vLLM, and Local Qdrant credentials are imported only when those services are selected.
+- `scripts/gen-secrets.sh` rotates `QUEUE_BULL_REDIS_PASSWORD` together with `REDIS_PASSWORD`.
 
 ### Added
 
