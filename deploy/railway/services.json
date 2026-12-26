@@ -10,6 +10,14 @@
       "publicUrl": "http://n8n.railway.internal:5678"
     },
     {
+      "id": "searxng",
+      "label": "SearXNG",
+      "role": "Search",
+      "compose": ["searxng"],
+      "probe": { "url": "http://searxng.railway.internal:8080/" },
+      "publicUrl": "http://searxng.railway.internal:8080"
+    },
+    {
       "id": "ollama",
       "label": "Ollama",
       "role": "Models",
