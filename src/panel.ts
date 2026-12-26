@@ -115,6 +115,16 @@ export function deckServices(options: ProjectOptions): DeckService[] {
       publicUrl: publicUrl(bind, options.ports.webui),
     })
   }
+  if (options.caddy) {
+    services.push({
+      id: 'caddy',
+      label: 'Caddy',
+      role: 'Proxy',
+      compose: ['caddy'],
+      probe: { url: 'http://caddy:8080/' },
+      publicUrl: publicUrl(bind, options.ports.caddy),
+    })
+  }
   return services
 }
 
