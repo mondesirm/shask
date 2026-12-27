@@ -2,12 +2,16 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches:
+      - main
 
 permissions:
   contents: read
   id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -22,13 +26,45 @@ jobs:
           scope: "@mondesirm"
           cache: npm
 
+      - name: Read package version
+        id: pkg
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version is already on npm
+        id: npm
+        env:
+          PACKAGE_NAME: "@mondesirm/create-shask"
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          published="$(npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version 2>/dev/null || true)"
+          if [ "$published" = "$PACKAGE_VERSION" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "${PACKAGE_NAME}@${PACKAGE_VERSION} is already on npm; skipping publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "${PACKAGE_NAME}@${PACKAGE_VERSION} is not on npm; this run will publish."
+          fi
+
+      - name: Require NPM_TOKEN
+        if: steps.npm.outputs.published != 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "::error::Repository secret NPM_TOKEN is missing or empty. Add an npm automation token that can publish @mondesirm/create-shask, then re-run this workflow."
+            exit 1
+          fi
+
       - name: Install, test, and check docs
+        if: steps.npm.outputs.published != 'true'
         run: |
           npm ci
           npm test
           npm run check:docs
 
       - name: Publish to npm
+        if: steps.npm.outputs.published != 'true'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
