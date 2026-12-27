@@ -187,3 +187,21 @@ jobs:
         if: always()
         run: docker compose --project-directory /tmp/shask-caddy-queue --profile n8n --profile caddy --profile searxng down -v
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build image
+        run: docker build -t create-shask:ci .
+
+      - name: Image version matches package.json
+        run: |
+          expected="$(node -p "require('./package.json').version")"
+          actual="$(docker run --rm create-shask:ci --version)"
+          test "$actual" = "$expected"
+

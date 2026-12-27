@@ -7,3 +7,4 @@ n8n/.env
 **/.env
 *.tmp
 .nod-src/
+out/

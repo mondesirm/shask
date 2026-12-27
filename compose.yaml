@@ -1,0 +1,22 @@
+# Runs the create-shask CLI image and writes a project into ./out.
+# Generated stacks still use their own docker-compose.yml after scaffolding.
+
+name: create-shask
+
+services:
+  create-shask:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: create-shask:local
+    working_dir: /work
+    user: "${SHASK_UID:-1000}:${SHASK_GID:-1000}"
+    volumes:
+      - ${SHASK_OUT:-./out}:/work
+    command:
+      - "${SHASK_PROJECT:-my-stack}"
+      - --yes
+      - --no-git
+      - --no-setup
+      - --no-install
+      - --no-start
