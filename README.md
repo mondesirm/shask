@@ -1,4 +1,6 @@
-```
+<div align="center">
+
+<pre>
 ███████╗██╗  ██╗ █████╗ ███████╗██╗  ██╗
 ██╔════╝██║  ██║██╔══██╗██╔════╝██║ ██╔╝
 ███████╗███████║███████║███████╗█████╔╝
@@ -7,23 +9,36 @@
 ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
 
 Self-hosted AI Starter Kit
-```
+</pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mondesirm/shask/ci.yml?branch=main&label=CI)](https://github.com/mondesirm/shask/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@mondesirm/create-shask)](https://www.npmjs.com/package/@mondesirm/create-shask)
-[![License](https://img.shields.io/github/license/mondesirm/shask)](https://github.com/mondesirm/shask/blob/main/LICENSE)
-[![Node](https://img.shields.io/node/v/@mondesirm/create-shask)](https://www.npmjs.com/package/@mondesirm/create-shask)
-[![Release](https://img.shields.io/github/v/release/mondesirm/shask)](https://github.com/mondesirm/shask/releases)
+<h1>Self-hosted AI starter kit</h1>
 
-# @mondesirm/create-shask
+<p>
+  <a href="https://github.com/mondesirm/shask/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mondesirm/shask/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="https://img.shields.io/npm/v/@mondesirm%2Fcreate-shask.svg"></a>
+  <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask.svg"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/node/v/@mondesirm%2Fcreate-shask.svg"></a>
+  <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/mondesirm/shask.svg"></a>
+</p>
 
-Version 0.4.0. [Changelog](CHANGELOG.md).
+<p>Version 0.4.0. <a href="CHANGELOG.md">Changelog</a>.</p>
 
-`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional Ollama or vLLM, Qdrant, Open WebUI, Caddy, and n8n queue mode. Ollama is the default model server. n8n includes SearXNG unless you turn it off. An optional web panel, the Shask deck, shows health for the services you picked and can start, stop, and restart them. Caddy, queue mode, and the deck are off unless you ask for them. Every prompt choice is written to `.env`, `.env.example`, and the Compose file. Hermes also gets `hermes/config.yaml`. After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`. The package name is `@mondesirm/create-shask`. `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`.
+</div>
 
-```bash
-npm init @mondesirm/shask
-```
+`@mondesirm/create-shask` scaffolds a local Shask project: a Docker Compose stack you pick from n8n, Nod, and Hermes, with optional model serving, search, a vector store, a web UI, a reverse proxy, queue mode, and a service deck.
+
+- Package name: `@mondesirm/create-shask`
+- `npm init @mondesirm/shask` runs it, because npm looks up `@mondesirm/create-shask`
+- Ollama is the default model server
+- n8n includes SearXNG unless you turn it off
+- Caddy, queue mode, and the deck are off unless you ask for them
+- Every prompt choice is written to `.env`, `.env.example`, and the Compose file
+- Hermes also gets `hermes/config.yaml`
+- After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`
+
+## Ways to use this repo
+
+### One-line stack (curl)
 
 Clone this repo, build the scaffolder, and start a local stack when Node.js 20 or newer (including npm), git, and Docker Compose v2 are already installed:
 
@@ -31,13 +46,24 @@ Clone this repo, build the scaffolder, and start a local stack when Node.js 20 o
 curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart.sh | bash
 ```
 
-`scripts/quickstart.sh` checks those tools, clones https://github.com/mondesirm/shask.git (depth 1) into `$HOME/shask-src` (`SHASK_SRC` overrides that), runs `npm install` and `npm run build`, then scaffolds and starts `$HOME/my-shask` (`SHASK_DIR` overrides that):
+`scripts/quickstart.sh`:
+
+- Checks those tools
+- Clones https://github.com/mondesirm/shask.git (depth 1) into `$HOME/shask-src` (`SHASK_SRC` overrides that)
+- Runs `npm install` and `npm run build`
+- Scaffolds and starts `$HOME/my-shask` (`SHASK_DIR` overrides that)
 
 ```bash
 node bin/create-shask.js "${SHASK_DIR:-$HOME/my-shask}" --yes --harness n8n --ollama --gpu cpu --rag --webui --panel --start
 ```
 
-That project is n8n with Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck. The directory basename is the project name when it is valid (`my-shask` by default). `--yes` fills the remaining choices: `llama3.2:3b`, `nomic-embed-text`, named volumes, no provider API keys, no package install in the generated project, and git init (plus a first commit when git has a name and email). The script exits if node, npm, git, or `docker compose` is missing, if Node is older than 20, or if the clone directory already exists.
+That project is n8n with Ollama on the CPU profile, Qdrant, Open WebUI, and the Shask deck.
+
+- The directory basename is the project name when it is valid (`my-shask` by default)
+- `--yes` fills the remaining choices: `llama3.2:3b`, `nomic-embed-text`, named volumes, no provider API keys, no package install in the generated project, and git init (plus a first commit when git has a name and email)
+- The script exits if node, npm, git, or `docker compose` is missing, if Node is older than 20, or if the clone directory already exists
+
+### Interactive curl
 
 To answer the prompts yourself, use `scripts/quickstart-interactive.sh`. It checks the same tools and fails with the same messages, clones and builds into the same directory, then runs `@mondesirm/create-shask` with only the arguments you passed:
 
@@ -45,13 +71,14 @@ To answer the prompts yourself, use `scripts/quickstart-interactive.sh`. It chec
 node bin/create-shask.js "$@"
 ```
 
-With no arguments it opens the prompts and does not set a directory, harness, or any other choice. `SHASK_*` still fills a choice you did not pass, the same as running `@mondesirm/create-shask` yourself. This script does not apply `SHASK_DIR`.
-
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash
 ```
 
-A pipe does not forward arguments. Pass options with `bash -s --`:
+- With no arguments it opens the prompts and does not set a directory, harness, or any other choice
+- `SHASK_*` still fills a choice you did not pass, the same as running `@mondesirm/create-shask` yourself
+- This script does not apply `SHASK_DIR`
+- A pipe does not forward arguments. Pass options with `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quickstart-interactive.sh | bash -s -- my-project --harness n8n
@@ -59,20 +86,44 @@ curl -fsSL https://raw.githubusercontent.com/mondesirm/shask/main/scripts/quicks
 
 The same arguments work on the file: `bash scripts/quickstart-interactive.sh my-project --harness n8n`. Prompts are read from the terminal, including when the script itself arrives on a pipe.
 
+### npm
+
+```bash
+npm init @mondesirm/shask
+```
+
+`npm init @mondesirm/shask`, `npm create @mondesirm/shask`, and `npm innit @mondesirm/shask` run this package. npm looks up `@mondesirm/create-shask`, which is also what `npx @mondesirm/create-shask` runs.
+
+### From a checkout
+
+```bash
+git clone https://github.com/mondesirm/shask.git
+cd shask
+npm install
+npm run build
+node bin/create-shask.js --help
+```
+
+### Railway
+
+Railway does not run a Compose file as the orchestrator. Each service is its own Railway service. See [Railway](#railway).
+
 ## Prerequisites
 
-- Node.js 20 or newer (the package `engines` field).
-- Docker Engine and Compose v2 on the machine that will run the generated stack (`docker compose version`).
-- git, if you let the scaffolder initialize a repository or build the Nod image.
-- Enough disk and RAM for any Ollama models you pull. Hints in the model prompt include download size and a rough memory floor.
+- Node.js 20 or newer (the package `engines` field)
+- Docker Engine and Compose v2 on the machine that will run the generated stack (`docker compose version`)
+- git, if you let the scaffolder initialize a repository or build the Nod image
+- Enough disk and RAM for any Ollama models you pull. Hints in the model prompt include download size and a rough memory floor
 
 The scaffolder itself only needs Node. Docker is checked before an optional auto-start and is required later, when you start the generated project.
 
 ## Usage
 
-`npm init @mondesirm/shask`, `npm create @mondesirm/shask`, and `npm innit @mondesirm/shask` run this package. npm looks up `@mondesirm/create-shask`, which is also what `npx @mondesirm/create-shask` runs. Installing the package adds the `create-shask` and `init-shask` commands. Each of those starts with the SHASK banner and the line `Self-hosted AI Starter Kit`.
+Installing the package adds the `create-shask` and `init-shask` commands. Each of those starts with the SHASK banner and the line `Self-hosted AI Starter Kit`.
 
-Put `@mondesirm/create-shask` flags after `--` so npm forwards them. Flags before `--` belong to npm. `npm init @mondesirm/shask -y` is npm's own yes, and `@mondesirm/create-shask` treats that as `--yes` too.
+- Put `@mondesirm/create-shask` flags after `--` so npm forwards them
+- Flags before `--` belong to npm
+- `npm init @mondesirm/shask -y` is npm's own yes, and `@mondesirm/create-shask` treats that as `--yes` too
 
 ```bash
 npm init @mondesirm/shask
@@ -81,21 +132,34 @@ npm create @mondesirm/shask -- -y -H n8n -H hermes
 npx @mondesirm/create-shask my-project --yes
 ```
 
-The first positional argument is the target directory. `npx @mondesirm/create-shask my-project` is the same as choosing the name and directory `my-project`.
+- The first positional argument is the target directory
+- `npx @mondesirm/create-shask my-project` is the same as choosing the name and directory `my-project`
+- A flag wins over the environment
+- `SHASK_*` fills any choice you did not pass
+- `--yes` or `SHASK_YES=true` fills whatever is still empty
+- Repeat `--harness`, `--models`, and `--providers`, or pass a comma-separated list
+- A non-interactive terminal must set every remaining choice by flag, environment, or `--yes`
+- Cancel any prompt with Ctrl-C. The scaffolder writes files only after the answers are complete, so a cancel leaves the target directory untouched
 
-A flag wins over the environment. `SHASK_*` fills any choice you did not pass. `--yes` or `SHASK_YES=true` fills whatever is still empty. Repeat `--harness`, `--models`, and `--providers`, or pass a comma-separated list. A non-interactive terminal must set every remaining choice by flag, environment, or `--yes`.
+### Provider keys and vLLM
 
-From a checkout of this repo, after `npm install` and `npm run build`:
+Provider API keys are not flags. Set these in the environment and `@mondesirm/create-shask` copies the ones for the providers you selected into `.env`:
 
-```bash
-node bin/create-shask.js --help
-```
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `GOOGLE_API_KEY`
+- `OPENROUTER_API_KEY`
+- `GROQ_API_KEY`
+- `MISTRAL_API_KEY`
 
-Cancel any prompt with Ctrl-C. The scaffolder writes files only after the answers are complete, so a cancel leaves the target directory untouched.
+The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
 
-Provider API keys are not flags. Set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` and `@mondesirm/create-shask` copies the ones for the providers you selected into `.env`. The prompt can ask for any that are still empty. `.env.example` keeps those values empty. Do not commit `.env`.
-
-`--serve vllm` starts vLLM instead of Ollama. CPU is the default. `--gpu nvidia` and `--gpu amd` reuse the existing hardware choice. The CPU service caps KV cache memory with `VLLM_KV_CACHE_MEMORY` (default `1G`). Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`. `HF_TOKEN` is not a flag.
+- `--serve vllm` starts vLLM instead of Ollama
+- CPU is the default
+- `--gpu nvidia` and `--gpu amd` reuse the existing hardware choice
+- The CPU service caps KV cache memory with `VLLM_KV_CACHE_MEMORY` (default `1G`)
+- Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`
+- `HF_TOKEN` is not a flag
 
 ## Options
 
@@ -141,31 +205,226 @@ Short aliases turn a boolean on. Turn it off with the long `--no-` form. There i
 | `--version` | `-v` | | Print the scaffolder version |
 | `--color` / `--no-color` | | | Colorize `--help`. Plain text keeps the same layout |
 
-Chat models in this version: `llama3.2:3b`, `llama3.1:8b`, `qwen3:8b`, `gemma3:4b`, `deepseek-r1:8b`, `mistral:7b`.
+Chat models in this version:
 
-Embedding models: `nomic-embed-text`, `qwen3-embedding:0.6b`, `mxbai-embed-large`, `embeddinggemma`.
+- `llama3.2:3b`
+- `llama3.1:8b`
+- `qwen3:8b`
+- `gemma3:4b`
+- `deepseek-r1:8b`
+- `mistral:7b`
+
+Embedding models:
+
+- `nomic-embed-text`
+- `qwen3-embedding:0.6b`
+- `mxbai-embed-large`
+- `embeddinggemma`
 
 Host ports are checked for conflicts. `--yes` fails if a default port is taken, and the interactive flow asks for another port.
 
+## Services
+
+Pick any mix of harnesses, then add the extras you want. The diagram shows how those pieces connect. Optional pieces stay off until you select them.
+
+```mermaid
+flowchart TB
+  user((You))
+  caddy[Caddy]
+  deck[Deck]
+  webui[WebUI]
+  n8n[n8n]
+  nod[Nod]
+  hermes[Hermes]
+  searx[SearXNG]
+  models{Models}
+  ollama[Ollama]
+  vllm[vLLM]
+  qdrant[(Qdrant)]
+  redis[(Redis)]
+  worker[Worker]
+
+  user --> caddy
+  user --> deck
+  user --> n8n
+  user --> webui
+  caddy --> n8n
+  caddy --> nod
+  caddy --> hermes
+  caddy --> webui
+  caddy --> searx
+  caddy --> deck
+  n8n --> models
+  n8n --> qdrant
+  n8n --> searx
+  n8n --> redis
+  redis --> worker
+  webui --> models
+  hermes --> models
+  models --> ollama
+  models --> vllm
+  deck -.-> n8n
+  deck -.-> nod
+  deck -.-> hermes
+
+  classDef person fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+  classDef proxy fill:#fef3c7,stroke:#b45309,color:#78350f
+  classDef harness fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef model fill:#ede9fe,stroke:#6d28d9,color:#4c1d95
+  classDef store fill:#ffe4e6,stroke:#be123c,color:#881337
+  classDef extra fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+  class user person
+  class caddy,deck proxy
+  class n8n,nod,hermes harness
+  class models,ollama,vllm model
+  class qdrant,redis store
+  class webui,searx,worker extra
+```
+
+### Harnesses
+
+- **n8n** — low-code workflows, Postgres, task runners, a sandbox, and a demo import
+- **Nod** — n8n Nod assistant. Postgres, secrets, and a local image build (no public image)
+- **Hermes** — Nous Hermes gateway with an OpenAI-compatible API
+
+### Model servers
+
+- **Ollama** — default local model server. CPU, NVIDIA, or AMD
+- **vLLM** — optional instead of Ollama (`--serve vllm`). Same hardware choice
+
+### Extras
+
+- **Qdrant** — vector store (`--rag`)
+- **Open WebUI** — chat UI in front of the local model server (`--webui`)
+- **SearXNG** — search for n8n, on by default with n8n (`--searxng`)
+- **Caddy** — one entry point; each selected service is on its own path (`--caddy`)
+- **Queue mode** — Redis and an n8n worker (`--queue`)
+- **Shask deck** — health, start, stop, and restart for the services you picked (`--panel`)
+
 ## What a generated project contains
 
-`docker-compose.yml` is assembled from the harnesses and extras you picked. `.env` gets every choice plus generated secrets (mode `0600`). `.env.example` gets the same keys, with secrets replaced by placeholders. The project README only describes the services that were selected. `shask.json` records the choices and does not contain secret values.
+- `docker-compose.yml` is assembled from the harnesses and extras you picked
+- `.env` gets every choice plus generated secrets (mode `0600`)
+- `.env.example` gets the same keys, with secrets replaced by placeholders
+- The project README only describes the services that were selected
+- `shask.json` records the choices and does not contain secret values
 
-Choices that select a service are also Compose profiles. `COMPOSE_PROFILES` in `.env` turns on n8n, Hermes, the Ollama GPU profile, Qdrant, Open WebUI, SearXNG, Caddy, and the deck. Volume sources are env vars (`N8N_DATA_VOLUME`, `OLLAMA_VOLUME`, and the rest): a bare name is a Docker volume, and a `./data/...` path is a bind mount. Nod stays on the `nod` profile, recorded as `NOD_PROFILE`, so `docker compose up` does not start it before its images exist.
+Choices that select a service are also Compose profiles.
 
-n8n, when selected, includes the demo workflow, SearXNG, task runners, and the sandbox. Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`. The imported names are Local Ollama and Local Qdrant when those services are selected, plus Local SearXNG when SearXNG is on. `--no-ollama` leaves Local Ollama out. `--no-rag` leaves Local Qdrant out. `--no-searxng` leaves SearXNG and that credential out. Queue mode, when selected, adds Redis, an n8n worker, and Local Redis. Redis is not started for a normal single-user stack, and Ollama, Qdrant, and the other harnesses do not get Redis. Hermes runs `gateway run`, mounts `hermes/config.yaml` at `/opt/data/config.yaml`, and reads `API_SERVER_KEY` plus any provider keys from `.env`. `npm run setup:hermes` pulls `nousresearch/hermes-agent`. Nod's setup clones [n8n-io/nod](https://github.com/n8n-io/nod) and builds `nod-server`, `nod-browser`, and `nod-workspace` with BuildKit (`DOCKER_BUILDKIT=1`), then `npm run up:nod` starts Postgres, the Docker proxy, the browser, and the workspace. Nod's health URL is `GET /api/health` with `NOD_AUTH_TOKEN` as a bearer token.
+- `COMPOSE_PROFILES` in `.env` turns on n8n, Hermes, the Ollama GPU profile, Qdrant, Open WebUI, SearXNG, Caddy, and the deck
+- Volume sources are env vars (`N8N_DATA_VOLUME`, `OLLAMA_VOLUME`, and the rest): a bare name is a Docker volume, and a `./data/...` path is a bind mount
+- Nod stays on the `nod` profile, recorded as `NOD_PROFILE`, so `docker compose up` does not start it before its images exist
 
-Caddy, when selected, is one entry point. Locally it publishes `--port-caddy` (default 8080) and keeps the current per-service ports. Each selected service is on its own path, such as `/n8n` or `/qdrant`. The `ssh railway.new` prompt in [docs/railway.md](docs/railway.md) clones main and asks for Caddy on port 8080, because published npm 0.3.0 rejects `--caddy`. The apply path in that doc publishes n8n, Open WebUI, and the deck on separate domains.
+### n8n
 
-The deck, when selected, is a Compose service named `panel` on the `panel` profile. It serves a control page and mounts the Docker socket so it can start, stop, and restart containers that belong to this Compose project. It binds to `BIND_ADDRESS` (loopback by default) and does not add a password. `npm run panel` runs the same server on the host.
+- Includes the demo workflow, SearXNG, task runners, and the sandbox when selected
+- Demo credentials decrypt with `N8N_ENCRYPTION_KEY=super-secret-key`
+- Imported names are Local Ollama and Local Qdrant when those services are selected, plus Local SearXNG when SearXNG is on
+- `--no-ollama` leaves Local Ollama out
+- `--no-rag` leaves Local Qdrant out
+- `--no-searxng` leaves SearXNG and that credential out
+- Queue mode, when selected, adds Redis, an n8n worker, and Local Redis
+- Redis is not started for a normal single-user stack
+- Ollama, Qdrant, and the other harnesses do not get Redis
 
-Ollama services for CPU, NVIDIA, and AMD are all in the file when Ollama is the model server. vLLM services for CPU, NVIDIA, and AMD are in the file when `--serve vllm` is selected. `COMPOSE_PROFILES` turns one of them on. Enable only one of `cpu`, `gpu-nvidia`, and `gpu-amd` at a time; they publish the same host port. CPU is the local default. NVIDIA is optional.
+### Hermes and Nod
+
+- Hermes runs `gateway run`, mounts `hermes/config.yaml` at `/opt/data/config.yaml`, and reads `API_SERVER_KEY` plus any provider keys from `.env`
+- `npm run setup:hermes` pulls `nousresearch/hermes-agent`
+- Nod's setup clones [n8n-io/nod](https://github.com/n8n-io/nod) and builds `nod-server`, `nod-browser`, and `nod-workspace` with BuildKit (`DOCKER_BUILDKIT=1`)
+- `npm run up:nod` starts Postgres, the Docker proxy, the browser, and the workspace
+- Nod's health URL is `GET /api/health` with `NOD_AUTH_TOKEN` as a bearer token
+
+### Caddy, deck, and hardware
+
+- Caddy, when selected, is one entry point. Locally it publishes `--port-caddy` (default 8080) and keeps the current per-service ports
+- Each selected service is on its own path, such as `/n8n` or `/qdrant`
+- The `ssh railway.new` prompt in [docs/railway.md](docs/railway.md) clones main and asks for Caddy on port 8080, because published npm 0.3.0 rejects `--caddy`
+- The apply path in that doc publishes n8n, Open WebUI, and the deck on separate domains
+- The deck, when selected, is a Compose service named `panel` on the `panel` profile
+- It serves a control page and mounts the Docker socket so it can start, stop, and restart containers that belong to this Compose project
+- It binds to `BIND_ADDRESS` (loopback by default) and does not add a password
+- `npm run panel` runs the same server on the host
+- Ollama services for CPU, NVIDIA, and AMD are all in the file when Ollama is the model server
+- vLLM services for CPU, NVIDIA, and AMD are in the file when `--serve vllm` is selected
+- `COMPOSE_PROFILES` turns one of them on
+- Enable only one of `cpu`, `gpu-nvidia`, and `gpu-amd` at a time; they publish the same host port
+- CPU is the local default. NVIDIA is optional
+
+<details>
+<summary>Environment variables written to <code>.env</code></summary>
+
+Choices and runtime:
+
+- `COMPOSE_PROJECT_NAME`, `SHASK_HARNESSES`, `SHASK_PACKAGE_MANAGER`
+- `SHASK_NAMED_VOLUMES`, `SHASK_GIT`, `SHASK_INSTALL`, `SHASK_START`, `SHASK_SETUP`, `SHASK_FORCE`
+- `BIND_ADDRESS`, `SHASK_PROVIDERS`, `COMPOSE_PROFILES`, `SHASK_SERVE`
+- `OLLAMA_ENABLED`, `VLLM_ENABLED`, `QDRANT_ENABLED`, `OPEN_WEBUI_ENABLED`
+- `SHASK_PANEL`, `PANEL_ENABLED`, `SHASK_CADDY`, `CADDY_ENABLED`
+- `SHASK_QUEUE`, `N8N_QUEUE`, `SHASK_SEARXNG`, `SEARXNG_ENABLED`
+
+n8n, when selected:
+
+- `N8N_VERSION`, `N8N_SANDBOX_VERSION`, `N8N_PORT`
+- `N8N_EDITOR_BASE_URL`, `N8N_WEBHOOK_URL`, `N8N_PATH`, `N8N_PROXY_HOPS`
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
+- `N8N_RUNNERS_MODE`, `N8N_RUNNERS_BROKER_LISTEN_ADDRESS`, `N8N_RUNNERS_AUTH_TOKEN`
+- `SANDBOX_API_KEYS`, `N8N_SANDBOX_SERVICE_API_KEY`
+- `SANDBOX_API_RUNNER_REGISTRATION_TOKEN`, `SANDBOX_RUNNER_REGISTRATION_TOKEN`
+- `SANDBOX_API_RUNNER_API_KEY`, `SANDBOX_RUNNER_API_KEYS`
+- `N8N_ENCRYPTION_KEY`, `N8N_USER_MANAGEMENT_JWT_SECRET`
+- `N8N_DEFAULT_BINARY_DATA_MODE`
+- `N8N_INSTANCE_AI_SANDBOX_ENABLED`, `N8N_INSTANCE_AI_SANDBOX_PROVIDER`
+- `N8N_INSTANCE_AI_SANDBOX_API_URL`, `N8N_SANDBOX_SERVICE_URL`
+
+Queue mode, when selected:
+
+- `EXECUTIONS_MODE`, `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS`
+- `QUEUE_BULL_REDIS_HOST`, `QUEUE_BULL_REDIS_PORT`, `QUEUE_BULL_REDIS_DB`, `QUEUE_BULL_REDIS_PASSWORD`
+- `QUEUE_HEALTH_CHECK_ACTIVE`, `REDIS_VERSION`, `REDIS_PASSWORD`
+
+SearXNG, Ollama, vLLM, Qdrant:
+
+- `SEARXNG_VERSION`, `SEARXNG_PORT`, `SEARXNG_SECRET`, `SEARXNG_BASE_URL`, `N8N_INSTANCE_AI_SEARXNG_URL`
+- `OLLAMA_GPU`, `OLLAMA_VERSION`, `OLLAMA_ROCM_VERSION`, `OLLAMA_PORT`, `OLLAMA_HOST`
+- `OLLAMA_CHAT_MODELS`, `OLLAMA_PULL_MODELS`, `EMBEDDING_MODEL`
+- `VLLM_GPU`, `VLLM_VERSION`, `VLLM_NVIDIA_VERSION`, `VLLM_ROCM_VERSION`, `VLLM_PORT`
+- `VLLM_MODEL`, `VLLM_CHAT_MODELS`, `VLLM_MAX_MODEL_LEN`, `VLLM_KV_CACHE_MEMORY`, `VLLM_API_KEY`, `HF_TOKEN`
+- `QDRANT_VERSION`, `QDRANT_PORT`, `QDRANT_URL`
+
+Hermes, Nod, Open WebUI, deck, Caddy:
+
+- `HERMES_TAG`, `HERMES_PORT`, `HERMES_CONFIG`
+- `API_SERVER_ENABLED`, `API_SERVER_HOST`, `API_SERVER_PORT`, `API_SERVER_KEY`, `API_SERVER_CORS_ORIGINS`, `API_SERVER_MODEL_NAME`
+- `NOD_PROFILE`, `NOD_IMAGE_TAG`, `NOD_GIT_URL`, `NOD_GIT_REF`, `NOD_PORT`, `NOD_BIND_ADDRESS`
+- `NOD_PUBLIC_URL`, `NOD_AUTH_TOKEN`, `NOD_VAULT_KEY`, `NOD_POSTGRES_PASSWORD`, `NOD_POSTGRES_IMAGE`
+- `NOD_RUNTIME_IMAGE`, `NOD_ANALYTICS_ENABLED`
+- `NOD_SERVER_MEMORY`, `NOD_BROWSER_MEMORY`, `NOD_WORKSPACE_MEMORY`, `NOD_DATA_ROOT`
+- `BROWSER_CONTAINER`, `WORKSPACE_CONTAINER`
+- `OPEN_WEBUI_TAG`, `OPEN_WEBUI_PORT`, `WEBUI_URL`
+- `PANEL_NODE_IMAGE`, `PANEL_PORT`, `PANEL_BASE_PATH`
+- `CADDY_VERSION`, `CADDY_PORT`
+
+Provider keys, only for the providers you selected:
+
+- `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`
+- `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`
+
+Volume sources use names such as `N8N_DATA_VOLUME` and `OLLAMA_VOLUME`. A bare name is a Docker volume. A `./data/...` path is a bind mount.
+
+</details>
 
 ## Railway
 
-Railway does not run a Compose file as the orchestrator. Each service is its own Railway service. [`.railway/railway.ts`](.railway/railway.ts) is the quickstart stack (n8n, Ollama on the CPU image, Qdrant, Open WebUI, and the deck). [docs/railway.md](docs/railway.md) is the path a new account can follow: `ssh railway.new` when the project is not installed locally, or create a new empty project, link it, `railway config plan`, `railway config apply`, then generate domains. [`deploy/railway/docker-compose.yml`](deploy/railway/docker-compose.yml) is the file you drag onto an empty project canvas. It is not the file a local `docker compose up` uses.
-
-GPU profiles, Docker socket mounts, and host bind mounts are omitted. Ollama stays on the CPU image. The deck image only probes health. The n8n sandbox and the demo workflow import are omitted. `.railway/railway.ts` uses Railway managed Postgres. Private hostnames are `<service>.railway.internal`.
+- [`.railway/railway.ts`](.railway/railway.ts) is the quickstart stack (n8n, Ollama on the CPU image, Qdrant, Open WebUI, and the deck)
+- [docs/railway.md](docs/railway.md) is the path a new account can follow: `ssh railway.new` when the project is not installed locally, or create a new empty project, link it, `railway config plan`, `railway config apply`, then generate domains
+- [`deploy/railway/docker-compose.yml`](deploy/railway/docker-compose.yml) is the file you drag onto an empty project canvas. It is not the file a local `docker compose up` uses
+- GPU profiles, Docker socket mounts, and host bind mounts are omitted
+- Ollama stays on the CPU image
+- The deck image only probes health
+- The n8n sandbox and the demo workflow import are omitted
+- `.railway/railway.ts` uses Railway managed Postgres
+- Private hostnames are `<service>.railway.internal`
 
 ## Development
 
@@ -185,7 +444,9 @@ Update the README and the changelog together on every version bump. The checklis
 
 ## Credits
 
-The n8n portion of the templates comes from the [n8n self-hosted AI starter kit](https://github.com/n8n-io/self-hosted-ai-starter-kit) and n8n's one-line setup. Hermes uses the `nousresearch/hermes-agent` image. Nod follows the [Nod self-host guide](https://nod.n8n.io/docs/deploy/self-host/).
+- The n8n portion of the templates comes from the [n8n self-hosted AI starter kit](https://github.com/n8n-io/self-hosted-ai-starter-kit) and n8n's one-line setup
+- Hermes uses the `nousresearch/hermes-agent` image
+- Nod follows the [Nod self-host guide](https://nod.n8n.io/docs/deploy/self-host/)
 
 ## License
 
