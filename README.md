@@ -15,10 +15,10 @@ Self-hosted AI Starter Kit
 
 <p>
   <a href="https://github.com/mondesirm/shask/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mondesirm/shask/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="https://img.shields.io/npm/v/@mondesirm%2Fcreate-shask.svg"></a>
-  <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask.svg"></a>
-  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/node/v/@mondesirm%2Fcreate-shask.svg"></a>
-  <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/mondesirm/shask.svg"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="https://img.shields.io/badge/npm-v0.4.0-cb3837.svg"></a>
+  <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/badge/node-%3E%3D20-339933.svg"></a>
+  <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/badge/release-v0.4.0-blue.svg"></a>
 </p>
 
 <p>Version 0.4.0. <a href="CHANGELOG.md">Changelog</a>.</p>
