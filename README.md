@@ -16,6 +16,7 @@ Self-hosted AI Starter Kit
 <p>
   <a href="https://github.com/mondesirm/shask/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mondesirm/shask/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="assets/badges/npm.svg"></a>
+  <a href="https://github.com/users/mondesirm/packages/container/package/shask"><img alt="Docker" src="https://img.shields.io/badge/docker-ghcr.io%2Fmondesirm%2Fshask-2496ED?logo=docker&amp;logoColor=white"></a>
   <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask"></a>
   <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/badge/node-%3E%3D20-339933.svg"></a>
   <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/badge/release-v0.4.0-blue.svg"></a>
@@ -37,6 +38,28 @@ Self-hosted AI Starter Kit
 - After those files exist, the CLI pulls the Hermes image and builds the Nod images unless you pass `--no-setup`
 
 ## Ways to use this repo
+
+### Docker
+
+The published image is `ghcr.io/mondesirm/shask`. Pull it and generate a project without installing Node on the host:
+
+```bash
+docker pull ghcr.io/mondesirm/shask:0.4.0
+```
+
+`latest` is the same image. Write the project into a host directory and match the container user to your host user so the generated files stay writable:
+
+```bash
+mkdir -p out
+docker run --rm \
+  -u "$(id -u):$(id -g)" \
+  -v "$PWD/out:/work" \
+  -w /work \
+  ghcr.io/mondesirm/shask:0.4.0 \
+  my-stack --yes --no-git --no-setup --no-install --no-start
+```
+
+That command writes `./out/my-stack`. Start the generated stack on the host with Docker Compose. [DOCKER.md](DOCKER.md) covers a local build of the same image.
 
 ### One-line stack (curl)
 

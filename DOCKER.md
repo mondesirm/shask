@@ -1,8 +1,15 @@
 # Docker image
 
-This repository can build a local image that runs `create-shask` (`@mondesirm/create-shask`). The image is not published to a registry yet.
+This repository publishes `ghcr.io/mondesirm/shask`, which runs `create-shask` (`@mondesirm/create-shask`). Tags are the `package.json` version and `latest`. You can also build the same image locally.
 
 The image uses Node 22, which satisfies `engines.node` (`>=20`). It does not include provider API keys or `.env` files.
+
+## Pull
+
+```bash
+docker pull ghcr.io/mondesirm/shask:0.4.0
+docker run --rm ghcr.io/mondesirm/shask:0.4.0 --version
+```
 
 ## Build
 
@@ -31,6 +38,8 @@ docker run --rm \
   create-shask:local \
   my-stack --yes --no-git --no-setup --no-install --no-start
 ```
+
+The published image uses the same flags. Replace `create-shask:local` with `ghcr.io/mondesirm/shask:0.4.0`.
 
 The same generate path is available with Compose:
 
