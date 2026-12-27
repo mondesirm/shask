@@ -52,7 +52,9 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
         run: |
-          docker build \
+          # Docker 29 attaches provenance attestations by default. GHCR rejected
+          # that manifest list with "denied" after the layers uploaded.
+          docker build --provenance=false --sbom=false \
             -t "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" \
             -t ghcr.io/mondesirm/shask:latest \
             .
