@@ -304,22 +304,22 @@ flowchart TB
 
 ### Harnesses
 
-- ![n8n](https://img.shields.io/badge/n8n-%23EA4B71.svg?style=for-the-badge&logo=n8n&logoColor=white) **n8n** — low-code workflows, Postgres, task runners, a sandbox, and a demo import
+- <img alt="n8n" src="https://img.shields.io/badge/n8n-%23EA4B71.svg?style=for-the-badge&amp;logo=n8n&amp;logoColor=white" align="middle"> **n8n** — low-code workflows, Postgres, task runners, a sandbox, and a demo import
 - **Nod** — n8n Nod assistant. Postgres, secrets, and a local image build (no public image)
 - **Hermes** — Nous Hermes gateway with an OpenAI-compatible API
 
 ### Model servers
 
-- ![Ollama](https://img.shields.io/badge/ollama-%23000000.svg?style=for-the-badge&logo=ollama&logoColor=white) **Ollama** — default local model server. CPU, NVIDIA, or AMD
-- ![vLLM](https://img.shields.io/badge/vllm-%2330A2FF.svg?style=for-the-badge&logo=vllm&logoColor=ffffff) **vLLM** — optional instead of Ollama (`--serve vllm`). Same hardware choice
+- <img alt="Ollama" src="https://img.shields.io/badge/ollama-%23000000.svg?style=for-the-badge&amp;logo=ollama&amp;logoColor=white" align="middle"> **Ollama** — default local model server. CPU, NVIDIA, or AMD
+- <img alt="vLLM" src="https://img.shields.io/badge/vllm-%2330A2FF.svg?style=for-the-badge&amp;logo=vllm&amp;logoColor=ffffff" align="middle"> **vLLM** — optional instead of Ollama (`--serve vllm`). Same hardware choice
 
 ### Extras
 
-- ![Qdrant](https://img.shields.io/badge/qdrant-DC244C?style=for-the-badge&logo=qdrant&logoColor=white) **Qdrant** — vector store (`--rag`)
+- <img alt="Qdrant" src="https://img.shields.io/badge/qdrant-DC244C?style=for-the-badge&amp;logo=qdrant&amp;logoColor=white" align="middle"> **Qdrant** — vector store (`--rag`)
 - **Open WebUI** — chat UI in front of the local model server (`--webui`)
-- ![SearXNG](https://img.shields.io/badge/searxng-%233050FF.svg?style=for-the-badge&logo=searxng&logoColor=white) **SearXNG** — search for n8n, on by default with n8n (`--searxng`)
-- ![Caddy](https://img.shields.io/badge/caddy-0D597F?style=for-the-badge&logo=caddy&logoColor=white) **Caddy** — one entry point; each selected service is on its own path (`--caddy`)
-- ![Redis](https://img.shields.io/badge/redis-%23DD0031.svg?style=for-the-badge&logo=redis&logoColor=white) **Queue mode** — Redis and an n8n worker (`--queue`)
+- <img alt="SearXNG" src="https://img.shields.io/badge/searxng-%233050FF.svg?style=for-the-badge&amp;logo=searxng&amp;logoColor=white" align="middle"> **SearXNG** — search for n8n, on by default with n8n (`--searxng`)
+- <img alt="Caddy" src="https://img.shields.io/badge/caddy-0D597F?style=for-the-badge&amp;logo=caddy&amp;logoColor=white" align="middle"> **Caddy** — one entry point; each selected service is on its own path (`--caddy`)
+- <img alt="Redis" src="https://img.shields.io/badge/redis-%23DD0031.svg?style=for-the-badge&amp;logo=redis&amp;logoColor=white" align="middle"> **Queue mode** — Redis and an n8n worker (`--queue`)
 - **Shask deck** — health, start, stop, and restart for the services you picked (`--panel`)
 
 ## What a generated project contains
