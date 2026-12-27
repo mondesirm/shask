@@ -12,19 +12,18 @@ Do the README and changelog edits before `npm version`, using the version you ar
 
 ## Release
 
-This package is published from GitHub Actions when a `vX.Y.Z` tag is pushed. Do not run `npm publish` from a laptop.
+This package is published from GitHub Actions on every push to `main` when `package.json` names a version that is not already on npm. Do not run `npm publish` from a laptop. A version bump on `main` is enough; a git tag is not required to publish.
 
-The repository secret `NPM_TOKEN` must be an automation token with permission to publish `@mondesirm/create-shask`. The workflow requests npm provenance (`id-token: write`) and passes `--access public`. The `setup-node` step sets the `@mondesirm` scope to `https://registry.npmjs.org`.
+The repository secret `NPM_TOKEN` must be an automation token with permission to publish `@mondesirm/create-shask`. If that secret is missing or empty, the publish job fails. The workflow requests npm provenance (`id-token: write`) and passes `--access public`. The `setup-node` step sets the `@mondesirm` scope to `https://registry.npmjs.org`. If the version in `package.json` is already on npm, the job skips publishing.
 
 ```bash
 npm test
 npm run check:docs
-npm version 0.4.0
+npm version 0.5.0
 git push origin main
-git push origin v0.4.0
 ```
 
-`npm version` runs the test suite (`preversion`) and the docs check (`version`). If the docs check fails, fix `CHANGELOG.md` and `README.md` and run it again. Pushing the tag is what publishes.
+`npm version` runs the test suite (`preversion`) and the docs check (`version`). If the docs check fails, fix `CHANGELOG.md` and `README.md` and run it again. Pushing `main` publishes when that version is not already on npm.
 
 ## Tests
 
