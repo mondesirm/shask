@@ -1,3 +1,20 @@
+```
+███████╗██╗  ██╗ █████╗ ███████╗██╗  ██╗
+██╔════╝██║  ██║██╔══██╗██╔════╝██║ ██╔╝
+███████╗███████║███████║███████╗█████╔╝
+╚════██║██╔══██║██╔══██║╚════██║██╔═██╗
+███████║██║  ██║██║  ██║███████║██║  ██╗
+╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
+
+Self-hosted AI Starter Kit
+```
+
+[![CI](https://img.shields.io/github/actions/workflow/status/mondesirm/shask/ci.yml?branch=main&label=CI)](https://github.com/mondesirm/shask/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@mondesirm/create-shask)](https://www.npmjs.com/package/@mondesirm/create-shask)
+[![License](https://img.shields.io/github/license/mondesirm/shask)](https://github.com/mondesirm/shask/blob/main/LICENSE)
+[![Node](https://img.shields.io/node/v/@mondesirm/create-shask)](https://www.npmjs.com/package/@mondesirm/create-shask)
+[![Release](https://img.shields.io/github/v/release/mondesirm/shask)](https://github.com/mondesirm/shask/releases)
+
 # @mondesirm/create-shask
 
 Version 0.4.0. [Changelog](CHANGELOG.md).
