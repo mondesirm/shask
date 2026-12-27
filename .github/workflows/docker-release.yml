@@ -1,0 +1,74 @@
+name: Docker
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read package version
+        id: pkg
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+
+      - name: Check whether this version is already on GHCR
+        id: ghcr
+        env:
+          IMAGE: ghcr.io/mondesirm/shask
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "${IMAGE}:${PACKAGE_VERSION}" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "${IMAGE}:${PACKAGE_VERSION} is already on GHCR; skipping publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "${IMAGE}:${PACKAGE_VERSION} is not on GHCR; this run will publish."
+          fi
+
+      - name: Build image
+        if: steps.ghcr.outputs.published != 'true'
+        env:
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          docker build \
+            -t "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" \
+            -t ghcr.io/mondesirm/shask:latest \
+            .
+
+      - name: Image version matches package.json
+        if: steps.ghcr.outputs.published != 'true'
+        env:
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          actual="$(docker run --rm "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" --version)"
+          test "$actual" = "$PACKAGE_VERSION"
+
+      - name: Push image
+        if: steps.ghcr.outputs.published != 'true'
+        env:
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          docker push "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}"
+          docker push ghcr.io/mondesirm/shask:latest
