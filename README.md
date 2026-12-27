@@ -3,23 +3,21 @@
 <pre>
 ███████╗██╗  ██╗ █████╗ ███████╗██╗  ██╗
 ██╔════╝██║  ██║██╔══██╗██╔════╝██║ ██╔╝
-███████╗███████║███████║███████╗█████╔╝
-╚════██║██╔══██║██╔══██║╚════██║██╔═██╗
+███████╗███████║███████║███████╗█████╔╝ 
+╚════██║██╔══██║██╔══██║╚════██║██╔═██╗ 
 ███████║██║  ██║██║  ██║███████║██║  ██╗
 ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
-
-Self-hosted AI Starter Kit
 </pre>
 
 <h1>Self-hosted AI starter kit</h1>
 
 <p>
-  <a href="https://github.com/mondesirm/shask/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mondesirm/shask/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="assets/badges/npm.svg"></a>
-  <a href="https://github.com/users/mondesirm/packages/container/package/shask"><img alt="Docker" src="https://img.shields.io/badge/docker-ghcr.io%2Fmondesirm%2Fshask-2496ED?logo=docker&amp;logoColor=white"></a>
-  <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask"></a>
-  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/badge/node-%3E%3D20-339933.svg"></a>
-  <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/badge/release-v0.4.0-blue.svg"></a>
+  <a href="https://github.com/mondesirm/shask/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mondesirm/shask/ci.yml?branch=main&amp;style=for-the-badge&amp;logo=githubactions&amp;logoColor=white&amp;label=CI"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="npm" src="https://img.shields.io/npm/v/%40mondesirm%2Fcreate-shask?style=for-the-badge&amp;logo=npm&amp;logoColor=white"></a>
+  <a href="https://github.com/users/mondesirm/packages/container/package/shask"><img alt="Docker" src="https://img.shields.io/badge/docker-ghcr.io%2Fmondesirm%2Fshask-2496ED?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
+  <a href="https://github.com/mondesirm/shask/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/mondesirm/shask?style=for-the-badge"></a>
+  <a href="https://www.npmjs.com/package/@mondesirm/create-shask"><img alt="Node &gt;=20" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=for-the-badge&amp;logo=nodedotjs&amp;logoColor=white"></a>
+  <a href="https://github.com/mondesirm/shask/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/mondesirm/shask?style=for-the-badge&amp;logo=github&amp;logoColor=white"></a>
 </p>
 
 <p>Version 0.4.0. <a href="CHANGELOG.md">Changelog</a>.</p>
@@ -306,22 +304,22 @@ flowchart TB
 
 ### Harnesses
 
-- **n8n** — low-code workflows, Postgres, task runners, a sandbox, and a demo import
+- ![n8n](https://img.shields.io/badge/n8n-%23EA4B71.svg?style=for-the-badge&logo=n8n&logoColor=white) **n8n** — low-code workflows, Postgres, task runners, a sandbox, and a demo import
 - **Nod** — n8n Nod assistant. Postgres, secrets, and a local image build (no public image)
 - **Hermes** — Nous Hermes gateway with an OpenAI-compatible API
 
 ### Model servers
 
-- **Ollama** — default local model server. CPU, NVIDIA, or AMD
-- **vLLM** — optional instead of Ollama (`--serve vllm`). Same hardware choice
+- ![Ollama](https://img.shields.io/badge/ollama-%23000000.svg?style=for-the-badge&logo=ollama&logoColor=white) **Ollama** — default local model server. CPU, NVIDIA, or AMD
+- ![vLLM](https://img.shields.io/badge/vllm-%2330A2FF.svg?style=for-the-badge&logo=vllm&logoColor=ffffff) **vLLM** — optional instead of Ollama (`--serve vllm`). Same hardware choice
 
 ### Extras
 
-- **Qdrant** — vector store (`--rag`)
+- ![Qdrant](https://img.shields.io/badge/qdrant-DC244C?style=for-the-badge&logo=qdrant&logoColor=white) **Qdrant** — vector store (`--rag`)
 - **Open WebUI** — chat UI in front of the local model server (`--webui`)
-- **SearXNG** — search for n8n, on by default with n8n (`--searxng`)
-- **Caddy** — one entry point; each selected service is on its own path (`--caddy`)
-- **Queue mode** — Redis and an n8n worker (`--queue`)
+- ![SearXNG](https://img.shields.io/badge/searxng-%233050FF.svg?style=for-the-badge&logo=searxng&logoColor=white) **SearXNG** — search for n8n, on by default with n8n (`--searxng`)
+- ![Caddy](https://img.shields.io/badge/caddy-0D597F?style=for-the-badge&logo=caddy&logoColor=white) **Caddy** — one entry point; each selected service is on its own path (`--caddy`)
+- ![Redis](https://img.shields.io/badge/redis-%23DD0031.svg?style=for-the-badge&logo=redis&logoColor=white) **Queue mode** — Redis and an n8n worker (`--queue`)
 - **Shask deck** — health, start, stop, and restart for the services you picked (`--panel`)
 
 ## What a generated project contains
