@@ -41,11 +41,49 @@ jobs:
           set -euo pipefail
           if docker manifest inspect "${IMAGE}:${PACKAGE_VERSION}" >/dev/null 2>&1; then
             echo "published=true" >> "$GITHUB_OUTPUT"
-            echo "${IMAGE}:${PACKAGE_VERSION} is already on GHCR; skipping publish."
+            echo "${IMAGE}:${PACKAGE_VERSION} is already on GHCR; skipping GHCR publish."
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "${IMAGE}:${PACKAGE_VERSION} is not on GHCR; this run will publish."
+            echo "${IMAGE}:${PACKAGE_VERSION} is not on GHCR; this run will publish to GHCR."
           fi
+
+      - name: Check whether this version is already on Docker Hub
+        id: dockerhub
+        env:
+          IMAGE: mondesirm/shask
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Hub is checked on its own. A tag already on GHCR must still publish here
+          # when Docker Hub does not have that version.
+          code="$(curl -sS -o /tmp/dockerhub-tag.json -w "%{http_code}" \
+            "https://hub.docker.com/v2/repositories/${IMAGE}/tags/${PACKAGE_VERSION}")"
+          if [ "$code" = "200" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "${IMAGE}:${PACKAGE_VERSION} is already on Docker Hub; skipping Docker Hub publish."
+          elif [ "$code" = "404" ]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "${IMAGE}:${PACKAGE_VERSION} is not on Docker Hub; this run will publish to Docker Hub."
+          else
+            echo "::error::Docker Hub tag lookup for ${IMAGE}:${PACKAGE_VERSION} returned HTTP ${code}."
+            exit 1
+          fi
+
+      - name: Require DOCKERHUB_TOKEN
+        if: steps.dockerhub.outputs.published != 'true'
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "${DOCKERHUB_TOKEN}" ]; then
+            echo "::error::Repository secret DOCKERHUB_TOKEN is missing or empty. Add a Docker Hub access token that can push mondesirm/shask, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Log in to Docker Hub
+        if: steps.dockerhub.outputs.published != 'true'
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "${DOCKERHUB_TOKEN}" | docker login -u mondesirm --password-stdin
 
       - name: Build image
         if: steps.ghcr.outputs.published != 'true'
@@ -59,18 +97,34 @@ jobs:
             -t ghcr.io/mondesirm/shask:latest \
             .
 
+      - name: Pull GHCR image for Docker Hub
+        if: steps.ghcr.outputs.published == 'true' && steps.dockerhub.outputs.published != 'true'
+        env:
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: docker pull "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}"
+
       - name: Image version matches package.json
-        if: steps.ghcr.outputs.published != 'true'
+        if: steps.ghcr.outputs.published != 'true' || steps.dockerhub.outputs.published != 'true'
         env:
           PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
         run: |
           actual="$(docker run --rm "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" --version)"
           test "$actual" = "$PACKAGE_VERSION"
 
-      - name: Push image
+      - name: Push image to GHCR
         if: steps.ghcr.outputs.published != 'true'
         env:
           PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
         run: |
           docker push "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}"
           docker push ghcr.io/mondesirm/shask:latest
+
+      - name: Push image to Docker Hub
+        if: steps.dockerhub.outputs.published != 'true'
+        env:
+          PACKAGE_VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          docker tag "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" "mondesirm/shask:${PACKAGE_VERSION}"
+          docker tag "ghcr.io/mondesirm/shask:${PACKAGE_VERSION}" mondesirm/shask:latest
+          docker push "mondesirm/shask:${PACKAGE_VERSION}"
+          docker push mondesirm/shask:latest
