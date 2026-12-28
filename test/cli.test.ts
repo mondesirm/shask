@@ -24,6 +24,7 @@ describe('docs', () => {
     expect(pkg.version).toBe('0.4.0')
     expect(pkg.bin['create-shask']).toBe('./bin/create-shask.js')
     expect(pkg.bin['init-shask']).toBe('./bin/create-shask.js')
+    expect(pkg.bin['update-shask']).toBe('./bin/update-shask.js')
     const result = spawnSync(process.execPath, ['scripts/check-release-docs.mjs'], {
       cwd: root,
       encoding: 'utf8',

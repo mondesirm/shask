@@ -5,7 +5,8 @@
   "type": "module",
   "bin": {
     "create-shask": "./bin/create-shask.js",
-    "init-shask": "./bin/create-shask.js"
+    "init-shask": "./bin/create-shask.js",
+    "update-shask": "./bin/update-shask.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
