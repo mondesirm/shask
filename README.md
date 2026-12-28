@@ -182,6 +182,33 @@ The prompt can ask for any that are still empty. `.env.example` keeps those valu
 - Gated Hugging Face models need `HF_TOKEN` in the environment or in `.env`
 - `HF_TOKEN` is not a flag
 
+## Update a generated project
+
+A project that was generated earlier keeps the pins and Compose config from that scaffolder run. `update-shask` brings that directory up to the pins and config the current Shask code emits. It does not regenerate the project, and it does not change this repo's default image versions.
+
+From a checkout, after `npm install` and `npm run build`:
+
+```bash
+node bin/update-shask.js ./my-stack
+```
+
+The same command is `update-shask ./my-stack` when the package bins are on `PATH`. With no directory it updates the current working directory.
+
+The script:
+
+- Reads `shask.json` and `.env` to see which services that project enabled
+- Updates image pins in `.env`, `.env.example`, and the Compose file, including n8n, the sandbox, runners, queue Redis, Caddy, SearXNG, Ollama or vLLM, Qdrant, Hermes, Open WebUI, Nod, and the deck when those services are on
+- Adds missing config those versions need, such as n8n path and proxy settings, sandbox services and keys, queue Redis and worker settings, and Caddy routes
+- Leaves existing secrets, ports, provider keys, extra `.env` keys, and extra Compose services in place
+- Prints every file change, then lists the secret keys it left unchanged
+
+After the update, pull the new images and recreate the stack:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
 ## Options
 
 Short aliases turn a boolean on. Turn it off with the long `--no-` form. There is no short alias when the letter would be shared.
